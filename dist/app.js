@@ -2,6 +2,30 @@ import { tracks } from './config.js';
 const $ = id => document.getElementById(id);
 const fmt = s => `${Math.floor(Math.max(0,s)/60)}`.padStart(2,'0')+':'+`${Math.floor(Math.max(0,s)%60)}`.padStart(2,'0');
 let ctx, buffers, wake, preview, sources = [], phase = 'idle', startTime = 0, offsets = [], completed = new Set(), playing = -1, raf;
+// Pohyb sdílí čas audia a aktualizuje se pouze v běžícím tick().
+// Samostatná CSS animace by mohla pokračovat i při zastavené logice aplikace.
+const snowflakes = Array.from({length:28},(_,i)=>{
+  const flake=document.createElement('span');
+  flake.textContent='❄';flake.className='snowflake';
+  flake.style.left=`${(i*37.7)%100}%`;
+  flake.style.fontSize=`${12+(i%5)*4}px`;
+  flake.style.opacity=String(.18+(i%4)*.06);
+  $('snowfall').append(flake);return flake;
+});
+let lastSnowFrame=-1;
+function showSnow(active){
+  $('snowfall').hidden=!active;$('activityStatus').hidden=!active;
+  lastSnowFrame=-1;
+}
+function moveSnow(elapsed){
+  if(elapsed-lastSnowFrame<.05)return;
+  lastSnowFrame=elapsed;
+  snowflakes.forEach((flake,i)=>{
+    const y=(elapsed*(3+(i%4)*.65)+i*19.3)%118-9;
+    const drift=Math.sin(elapsed*.35+i)*18;
+    flake.style.transform=`translate3d(${drift}px, ${y}vh, 0) rotate(${elapsed*(4+i%3)+i*23}deg)`;
+  });
+}
 const rows = tracks.map((track,i) => {
   const li = document.createElement('li');
   li.innerHTML = `<span class="track-number">${i+1}</span><div class="track-info"><strong>${track.title}</strong><small>Zkušební signál</small></div><span class="track-time"></span>`;
@@ -31,6 +55,7 @@ async function load(){
 }
 function cleanup(){
   cancelAnimationFrame(raf);
+  showSnow(false);
   sources.forEach(s=>{s.onended=null;try{s.stop();}catch{}s.disconnect();});sources=[];
   const old=wake;wake=null;if(old)old.release().catch(()=>{});
   $('fast').disabled=false;$('testSound').disabled=false;$('start').disabled=false;
@@ -45,6 +70,7 @@ function finish(){if(phase!=='running')return;phase='done';cleanup();$('sessionL
 function tick(){
   if(phase!=='running')return;
   const elapsed=Math.max(0,ctx.currentTime-startTime);$('elapsed').textContent=fmt(elapsed);
+  moveSnow(elapsed);
   const next=offsets.findIndex(o=>o>elapsed);
   $('next').textContent=playing>=0?`Hraje ${tracks[playing].title.toLowerCase()}`:next>=0?`Další nahrávka za ${fmt(Math.ceil(offsets[next]-elapsed))}`:'Dohrává poslední nahrávka';
   const p=Math.min(100,elapsed/offsets.at(-1)*100);$('dial').style.setProperty('--p',p+'%');$('progress').style.width=p+'%';
@@ -67,6 +93,7 @@ $('start').addEventListener('click',async()=>{
     sentinel.addEventListener('release',()=>{if(wake===sentinel&&phase==='running')interrupt('Telefon uvolnil ochranu displeje. Zkontrolujte úsporný režim a spusťte nový běh.');});
     for(let i=0;i<loaded.length-1;i++)if(loaded[i].duration>offsets[i+1]-offsets[i])throw Error('Nahrávka je delší než interval do dalšího zastavení.');
     completed=new Set();playing=-1;phase='running';startTime=ctx.currentTime+.15;
+    showSnow(true);
     loaded.forEach((buffer,i)=>{
       const source=ctx.createBufferSource();source.buffer=buffer;source.connect(ctx.destination);
       source.onended=()=>{if(phase!=='running')return;completed.add(i);if(playing===i)playing=-1;$('counter').textContent=`${completed.size} / 5`;if(i===tracks.length-1)finish();};

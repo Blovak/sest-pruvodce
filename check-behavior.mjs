@@ -35,13 +35,20 @@ async function setup({fast=false,denied=false,unsupported=false}={}){
 const normal=await setup();await normal.click('start');
 assert.deepEqual(normal.audio.sources.map(s=>Math.round(s.time-100.15)),[360,720,1080,1440,1800]);
 assert.equal(normal.elements.start.hidden,true);assert.equal(normal.elements.fast.disabled,true);
+assert.equal(normal.elements.snowfall.children.length,28);
+assert.equal(normal.elements.snowfall.hidden,false);
+assert.equal(normal.elements.activityStatus.hidden,false);
+assert.match(normal.elements.snowfall.children[0].style.transform,/translate3d/);
 normal.audio.sources.forEach(s=>s.onended());
 assert.equal(normal.elements.counter.textContent,'5 / 5');assert.equal(normal.locks[0].released,true);assert.match(normal.elements.sessionLabel.textContent,/dokončeno/);
+assert.equal(normal.elements.snowfall.hidden,true);assert.equal(normal.elements.activityStatus.hidden,true);
 const fast=await setup({fast:true});await fast.click('start');
 assert.deepEqual(fast.audio.sources.map(s=>Math.round(s.time-100.15)),[6,12,18,24,30]);
 await fast.click('stop');assert(fast.audio.sources.every(s=>s.stopped));assert.equal(fast.locks[0].released,true);
+assert.equal(fast.elements.snowfall.hidden,true);
 await fast.click('start');assert.equal(fast.audio.sources.length,10);assert.equal(fast.elements.counter.textContent,'0 / 5');
 fast.document.hidden=true;fast.document.handlers.visibilitychange();assert.match(fast.elements.status.textContent,/popředí/);assert(fast.audio.sources.every(s=>s.stopped));
+assert.equal(fast.elements.snowfall.hidden,true);
 const released=await setup();await released.click('start');await released.locks[0].release();assert.match(released.elements.sessionLabel.textContent,/přerušen/);assert(released.audio.sources.every(s=>s.stopped));
 const suspended=await setup();await suspended.click('start');suspended.audio.state='suspended';suspended.audio.handlers.statechange();assert.match(suspended.elements.status.textContent,/Zvuk byl přerušen/);
 for(const options of [{denied:true},{unsupported:true}]){const env=await setup(options);await env.click('start');assert.equal(env.audio.sources.length,0);assert.equal(env.elements.start.disabled,false);assert.match(env.elements.sessionLabel.textContent,/nezdařilo/);}

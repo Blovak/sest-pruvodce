@@ -1,8 +1,9 @@
 <!doctype html>
 <html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101d2b"><meta name="description" content="Pět zastavení. Třicet minut. Zvukový průvodce s ochranou proti uspání."><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"><title>Šest — zvukový průvodce</title></head>
-<body><main><header><a class="brand" href="./" aria-label="Šest, úvod">šest<span>●</span></a><span class="eyebrow">ZVUKOVÝ PRŮVODCE</span></header>
+<body><div id="snowfall" class="snowfall" aria-hidden="true" hidden></div><main><header><a class="brand" href="./" aria-label="Šest, úvod">šest<span>●</span></a><span class="eyebrow">ZVUKOVÝ PRŮVODCE</span></header>
 <section class="intro"><span class="eyebrow accent">PĚT ZASTAVENÍ · TŘICET MINUT</span><h1>Čas pro<br>další příběh.</h1><p>Stačí spustit. O každé další zastavení<br class="desktop"> se postará váš průvodce.</p></section>
 <div class="layout"><section class="player" aria-label="Přehrávač"><div class="player-top"><span id="sessionLabel">Připraveno ke spuštění</span><span class="mode" id="modeBadge">30 MINUT</span></div>
+<p id="activityStatus" class="activity-status" hidden>Aplikace běží</p>
 <div class="dial" id="dial"><div class="dial-inside"><span class="eyebrow" id="clockLabel">UPLYNULÝ ČAS</span><div id="elapsed" class="clock" role="timer">00:00</div><span id="next">První nahrávka za 06:00</span></div></div>
 <div class="progress" aria-hidden="true"><div id="progress"></div></div>
 <button id="start" class="primary">Spustit průvodce <span>▶</span></button><button id="stop" class="secondary" hidden>Ukončit běh</button>
