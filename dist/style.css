@@ -11,4 +11,9 @@ html body{background:#20252b}
 .track-play{min-height:44px;padding:10px 12px;border:1px solid #ffffff30;background:#ffffff08;color:#d9f4e9;font-size:.875rem;flex-shrink:0}
 .track-play:hover{background:#ffffff15}
 .track-play[aria-pressed="true"]{background:#a2e3cc;color:#102b27;border-color:#a2e3cc}
+#resume{margin-bottom:10px}
+dialog{max-width:440px;width:calc(100% - 40px);padding:26px;border:1px solid #ffffff30;border-radius:20px;background:#292f37;color:#f4f6f7;box-shadow:0 24px 80px #0008}
+dialog::backdrop{background:#10151dcc;backdrop-filter:blur(4px)}
+dialog h2{font-size:1.35rem;margin:0 0 15px}dialog p{line-height:1.6;color:#c3ced7;margin:0 0 25px}
+.dialog-actions{display:flex;flex-direction:column;gap:12px}.dialog-actions .primary{justify-content:center}
 @media(max-width:400px){.itinerary li{gap:10px;flex-wrap:wrap}.track-info{min-width:120px}.track-play{margin-left:auto}}
