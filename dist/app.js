@@ -2,6 +2,7 @@ import { tracks } from './config.js';
 const $ = id => document.getElementById(id);
 const fmt = s => `${Math.floor(Math.max(0,s)/60)}`.padStart(2,'0')+':'+`${Math.floor(Math.max(0,s)%60)}`.padStart(2,'0');
 let ctx, buffers, wake, preview, sources = [], phase = 'idle', startTime = 0, offsets = [], completed = new Set(), playing = -1, raf;
+let manualIndex=-1, manualRequest=0;
 // Pohyb sdílí čas audia a aktualizuje se pouze v běžícím tick().
 // Samostatná CSS animace by mohla pokračovat i při zastavené logice aplikace.
 const snowflakes = Array.from({length:28},(_,i)=>{
@@ -30,6 +31,10 @@ const rows = tracks.map((track,i) => {
   const li = document.createElement('li');
   li.innerHTML = `<span class="track-number">${i+1}</span><div class="track-info"><strong>${track.title}</strong><small>Zkušební signál</small></div><span class="track-time"></span>`;
   li.querySelector('small').textContent = track.placeholder ? 'Zkušební signál' : 'Mluvená nahrávka';
+  const button=document.createElement('button');
+  button.className='track-play';button.textContent='Přehrát';
+  button.setAttribute('aria-label',`Přehrát: ${track.title}`);
+  button.addEventListener('click',()=>playManual(i));li.append(button);
   $('tracks').append(li); return li;
 });
 function renderTimes(){
@@ -53,8 +58,52 @@ async function load(){
   }));
   buffers=loaded;return loaded;
 }
+function manualButtons(){
+  rows.forEach((row,i)=>{
+    const button=row.querySelector('button');
+    button.textContent=manualIndex===i?'Zastavit':'Přehrát';
+    button.setAttribute('aria-label',`${manualIndex===i?'Zastavit':'Přehrát'}: ${tracks[i].title}`);
+    button.setAttribute('aria-pressed',String(manualIndex===i));
+    button.disabled=phase==='loading';
+  });
+}
+function stopManual(){
+  manualRequest++;
+  if(preview){preview.onended=null;try{preview.stop();}catch{}preview.disconnect();preview=null;}
+  manualIndex=-1;manualButtons();
+}
+async function playManual(index){
+  if(phase==='loading')return;
+  if(manualIndex===index){stopManual();$('status').textContent='Ruční přehrávání zastaveno.';return;}
+  stopManual();manualIndex=index;manualButtons();
+  const request=manualRequest;
+  $('status').textContent=`Připravuji: ${tracks[index].title.toLowerCase()}…`;
+  try{
+    await audio().resume();const data=await load();
+    if(request!==manualRequest)return;
+    if(document.hidden){stopManual();return;}
+    if(phase==='running'){
+      const elapsed=ctx.currentTime-startTime;
+      const autoActive=offsets.some((time,i)=>elapsed>=time&&elapsed<time+data[i].duration);
+      if(autoActive){stopManual();$('status').textContent='Právě hraje plánovaná nahrávka. Ruční zvuk můžete spustit po jejím dohrání.';return;}
+    }
+    const source=ctx.createBufferSource();preview=source;source.buffer=data[index];source.connect(ctx.destination);
+    source.onended=()=>{
+      if(preview!==source)return;
+      preview=null;source.disconnect();manualIndex=-1;manualButtons();
+      $('status').textContent=phase==='running'?'Průvodce běží dál podle původního odpočtu.':'Ruční přehrávání dokončeno.';
+    };
+    source.start();
+    if(phase==='running'){
+      const next=offsets.find(time=>startTime+time>ctx.currentTime);
+      if(next!==undefined)source.stop(startTime+next);
+    }
+    $('status').textContent=`Ručně přehrávám: ${tracks[index].title.toLowerCase()}.`;
+  }catch(e){if(request===manualRequest){stopManual();$('status').textContent=e.message||'Zvuk se nepodařilo přehrát.';}}
+}
 function cleanup(){
   cancelAnimationFrame(raf);
+  stopManual();
   showSnow(false);
   sources.forEach(s=>{s.onended=null;try{s.stop();}catch{}s.disconnect();});sources=[];
   const old=wake;wake=null;if(old)old.release().catch(()=>{});
@@ -78,8 +127,9 @@ function tick(){
   raf=requestAnimationFrame(tick);
 }
 $('start').addEventListener('click',async()=>{
-  if(preview){preview.onended=null;try{preview.stop();}catch{}preview.disconnect();preview=null;}
+  stopManual();
   phase='loading';$('start').disabled=true;$('fast').disabled=true;$('testSound').disabled=true;
+  manualButtons();
   $('status').textContent='Připravuji zvuky a ochranu displeje…';
   try{
     await audio().resume();const loaded=await load();
@@ -93,6 +143,7 @@ $('start').addEventListener('click',async()=>{
     sentinel.addEventListener('release',()=>{if(wake===sentinel&&phase==='running')interrupt('Telefon uvolnil ochranu displeje. Zkontrolujte úsporný režim a spusťte nový běh.');});
     for(let i=0;i<loaded.length-1;i++)if(loaded[i].duration>offsets[i+1]-offsets[i])throw Error('Nahrávka je delší než interval do dalšího zastavení.');
     completed=new Set();playing=-1;phase='running';startTime=ctx.currentTime+.15;
+    manualButtons();
     showSnow(true);
     loaded.forEach((buffer,i)=>{
       const source=ctx.createBufferSource();source.buffer=buffer;source.connect(ctx.destination);
@@ -106,13 +157,9 @@ $('start').addEventListener('click',async()=>{
   }catch(e){if(phase==='loading'||phase==='running'){phase='error';cleanup();$('sessionLabel').textContent='Spuštění se nezdařilo';$('status').textContent=e.message||'Zvuk nebo ochranu displeje se nepodařilo aktivovat.';}}
 });
 $('stop').addEventListener('click',()=>interrupt('Běh jste ukončili. Nové spuštění začne od začátku.'));
-$('testSound').addEventListener('click',async()=>{
-  $('testSound').disabled=true;
-  try{await audio().resume();const data=await load();const source=ctx.createBufferSource();preview=source;source.buffer=data[0];source.connect(ctx.destination);source.onended=()=>{preview=null;$('testSound').disabled=false;source.disconnect();};source.start();$('status').textContent='Přehrávám zkušební signál. Upravte hlasitost telefonu.';}
-  catch(e){$('testSound').disabled=false;$('status').textContent=e.message;}
-});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt('Aplikace opustila popředí. Pro spolehlivé přehrávání ji nechte otevřenou a spusťte nový běh.');});
-window.addEventListener('pagehide',()=>interrupt('Běh byl přerušen. Spusťte jej znovu.'));
+$('testSound').addEventListener('click',()=>playManual(0));
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stopManual();interrupt('Aplikace opustila popředí. Pro spolehlivé přehrávání ji nechte otevřenou a spusťte nový běh.');}});
+window.addEventListener('pagehide',()=>{stopManual();interrupt('Běh byl přerušen. Spusťte jej znovu.');});
 if('serviceWorker'in navigator){navigator.serviceWorker.register('./sw.js').then(async()=>{
   const reg=await navigator.serviceWorker.ready;
   const check=()=>{if(navigator.serviceWorker.controller)$('offline').textContent='Aplikace a zkušební zvuky jsou připravené i offline.';};

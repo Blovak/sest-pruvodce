@@ -8,3 +8,7 @@ html body{background:#20252b}
 .snowflake{position:absolute;top:-32px;color:#fff;line-height:1;font-family:Arial,sans-serif;will-change:transform;text-shadow:0 0 6px #ffffff18}
 .activity-status{color:#a2e3cc;font-size:.875rem;letter-spacing:.03em;margin:15px 0 -12px}
 @media(prefers-reduced-motion:reduce){.snowfall{display:none}}
+.track-play{min-height:44px;padding:10px 12px;border:1px solid #ffffff30;background:#ffffff08;color:#d9f4e9;font-size:.875rem;flex-shrink:0}
+.track-play:hover{background:#ffffff15}
+.track-play[aria-pressed="true"]{background:#a2e3cc;color:#102b27;border-color:#a2e3cc}
+@media(max-width:400px){.itinerary li{gap:10px;flex-wrap:wrap}.track-info{min-width:120px}.track-play{margin-left:auto}}

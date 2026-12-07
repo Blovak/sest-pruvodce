@@ -8,7 +8,8 @@ async function setup({fast=false,denied=false,unsupported=false}={}){
     textContent='';className='';hidden=false;disabled=false;checked=false;children=[];handlers={};
     style={setProperty(){}};firstChild={textContent:''};classList={remove(){}};
     addEventListener(name,fn){this.handlers[name]=fn;}
-    querySelector(s){return this.children[s]??=new Element();}
+    setAttribute(name,value){this[name]=value;}
+    querySelector(s){if(s==='button')return this.children.find(e=>e.className==='track-play');return this.children[s]??=new Element();}
     append(el){this.children.push(el);}
   }
   const elements={},document={hidden:false,visibilityState:'visible',handlers:{},getElementById(id){return elements[id]??=new Element();},createElement(){return new Element();},addEventListener(n,f){this.handlers[n]=f;}};
@@ -20,7 +21,7 @@ async function setup({fast=false,denied=false,unsupported=false}={}){
     addEventListener(n,f){this.handlers[n]=f;}
     async resume(){this.state='running';}
     async decodeAudioData(){return {duration:1.5};}
-    createBufferSource(){const s={connect(){},disconnect(){},stop(){this.stopped=true;},start(t){this.time=t;}};this.sources.push(s);return s;}
+    createBufferSource(){const s={connect(){},disconnect(){},stop(at){if(at===undefined)this.stopped=true;else this.stopTime=at;},start(t){this.time=t;}};this.sources.push(s);return s;}
   }
   const locks=[];
   const navigator=unsupported?{}:{wakeLock:{async request(){
@@ -52,4 +53,18 @@ assert.equal(fast.elements.snowfall.hidden,true);
 const released=await setup();await released.click('start');await released.locks[0].release();assert.match(released.elements.sessionLabel.textContent,/přerušen/);assert(released.audio.sources.every(s=>s.stopped));
 const suspended=await setup();await suspended.click('start');suspended.audio.state='suspended';suspended.audio.handlers.statechange();assert.match(suspended.elements.status.textContent,/Zvuk byl přerušen/);
 for(const options of [{denied:true},{unsupported:true}]){const env=await setup(options);await env.click('start');assert.equal(env.audio.sources.length,0);assert.equal(env.elements.start.disabled,false);assert.match(env.elements.sessionLabel.textContent,/nezdařilo/);}
-console.log('PASS: 6/12/18/24/30 min, rychlá zkouška, dokončení, stop/restart, pozadí, ztráta Wake Lock, přerušení audia, zamítnutá a chybějící ochrana.');
+const manual=await setup();
+const buttons=manual.elements.tracks.children.map(row=>row.querySelector('button'));
+assert.equal(buttons.length,5);
+await buttons[2].handlers.click();
+assert.equal(manual.audio.sources.length,1);assert.equal(manual.audio.sources[0].time,undefined);assert.equal(buttons[2].textContent,'Zastavit');
+await buttons[4].handlers.click();assert.equal(manual.audio.sources[0].stopped,true);assert.equal(buttons[2].textContent,'Přehrát');assert.equal(buttons[4].textContent,'Zastavit');
+await buttons[4].handlers.click();assert.equal(manual.audio.sources[1].stopped,true);assert.equal(buttons[4].textContent,'Přehrát');
+await manual.click('start');const planned=manual.audio.sources.slice(2).map(s=>s.time);
+await buttons[1].handlers.click();assert.equal(manual.audio.sources.at(-1).stopTime,planned[0]);
+assert.deepEqual(manual.audio.sources.slice(2,7).map(s=>s.time),planned);assert.equal(manual.elements.counter.textContent,'0 / 5');
+manual.audio.currentTime=planned[0]+.5;await buttons[3].handlers.click();assert.match(manual.elements.status.textContent,/Právě hraje plánovaná/);assert.equal(manual.audio.sources.length,8);
+manual.audio.currentTime=planned[0]+2;await buttons[0].handlers.click();manual.document.hidden=true;manual.document.handlers.visibilitychange();assert.equal(manual.audio.sources.at(-1).stopped,true);
+const rapid=await setup();const rapidButtons=rapid.elements.tracks.children.map(row=>row.querySelector('button'));
+await Promise.all([rapidButtons[0].handlers.click(),rapidButtons[3].handlers.click()]);assert.equal(rapid.audio.sources.length,1);assert.equal(rapidButtons[3].textContent,'Zastavit');
+console.log('PASS: plánování, sněžení, dokončení a přerušení; pět ručních zvuků, přepnutí, zastavení, souběžné klepnutí, priorita automatiky a zachování odpočtu.');

@@ -4,6 +4,8 @@ Statická PWA v češtině. Pět zvuků v 6., 12., 18., 24. a 30. minutě od sti
 
 Během relace padají na neutrálním šedém pozadí sněhové vločky. Jejich pohyb řídí čas audia ve stejné aktualizační smyčce jako odpočet. Při dokončení či přerušení zmizí. Systémové nastavení omezeného pohybu sněžení skryje; text „Aplikace běží“ zůstává.
 
+Každý zvuk lze tlačítkem Přehrát spustit ručně i bez spuštění celé relace. Opětovné klepnutí jej zastaví; výběr jiného zvuku předchozí ukončí. Ruční přehrávání nemění naplánované časy ani počet dokončených zastavení. Při příchodu dalšího plánovaného zvuku se ruční přehrávání ukončí; během plánované nahrávky ruční tlačítko zobrazí informaci, že je potřeba počkat na dohrání. Přechod do pozadí ukončí i samostatné ruční přehrávání.
+
 ## Nahrávky
 
 V `dist/config.js` jsou pevné cesty, názvy a časy. Současné WAV soubory jsou odlišné testovací signály. Nahraďte je finálními nahrávkami (případně změňte cesty na MP3) a nastavte `placeholder: false`. Text upozornění v index.html následně upravte. Při každém vydání zvyšte CACHE ve sw.js; aktualizujte také FILES při změně názvů souborů. Nahrávky před poslední musí mít nejvýše šest minut, aby se nepřekrývaly.
