@@ -16,10 +16,10 @@ Organizátor otevře `/admin` a přihlásí se účtem správce (server ověřuj
 
 Hovor má dvě části:
 
-1. Telefon opakuje vyzváněcí tón bez časového limitu a zobrazí tlačítko Přijmout hovor. Příchozí hovor zastaví rozhraný úkol. Sdělení se samo nespustí.
+1. Telefon zobrazí celoobrazovkový dialog ve stylu příchozího hovoru se jménem Anděl, ilustrací, zeleným tlačítkem Přijmout a červeným Odmítnout. Opakuje vyzváněcí tón bez časového limitu. Stejnou podobu používá místní zkouška. Příchozí hovor zastaví rozhraný úkol. Sdělení se samo nespustí.
 2. Po přijetí na daném telefonu vyzvánění okamžitě skončí a jednou se přehraje nahrané andělovo sdělení. Ostatní telefony dál vyzvánějí, dokud hovor samy nepřijmou. Po dohrání se nic dalšího automaticky nespouští; každý účastník si úkoly spouští ručně.
 
-Sdělení je načtené předem, takže po doručení povelu nebrání přijetí hovoru ani výpadek internetu. Hovor lze zrušit nebo ukončit tlačítkem v kartě hovoru. Odchod do pozadí, přerušení audia či ztráta ochrany displeje hovor zastaví a vyžadují novou přípravu. Stejně tak pozdní povel nebo jiná verze nahrávky. Pro další společné zavolání je třeba telefon znovu připravit; dodatečně připojený telefon starý povel nepřehraje. Internet je pro doručení povelu nutný a prohlížeč bez předchozího klepnutí vzdálený zvuk nepovolí. Jde o hovor uvnitř aplikace, ne o systémový telefonní hovor.
+Sdělení je načtené předem, takže po doručení povelu nebrání přijetí hovoru ani výpadek internetu. Červeným tlačítkem lze hovor odmítnout nebo během sdělení ukončit. Escape provede stejnou akci a zastaví zvuk. Dialog zamkne ovládání stránky za hovorem; po skončení se vrátí běžné rozhraní a fokus. Rozložení respektuje výřez displeje, nízkou obrazovku a omezený pohyb. Jde o obrazovku v prohlížeči, systémové lišty telefonu aplikace nepřekrývá. Odchod do pozadí, přerušení audia či ztráta ochrany displeje hovor zastaví a vyžadují novou přípravu. Stejně tak pozdní povel nebo jiná verze nahrávky. Pro další společné zavolání je třeba telefon znovu připravit; dodatečně připojený telefon starý povel nepřehraje. Internet je pro doručení povelu nutný a prohlížeč bez předchozího klepnutí vzdálený zvuk nepovolí. Jde o hovor uvnitř aplikace, ne o systémový telefonní hovor.
 
 ## Hosting a data
 

@@ -25,10 +25,14 @@ export function initShared({audio,load,output,onIntro,onFinished}) {
     generation++;state='idle';id=crypto.randomUUID();clearTimeout(ringTimer);ringTimer=undefined;
     stopSource();
     const old=wake;wake=null;if(old)old.release().catch(()=>{});
-    $('callPanel').hidden=true;$('answerCall').hidden=true;$('answerCall').disabled=true;
+    const wasOpen=$('callPanel').open;
+    if(wasOpen)$('callPanel').close();
+    $('callPanel').hidden=true;document.body.classList.remove('call-open');
+    $('answerCall').hidden=true;$('answerCall').disabled=true;
     $('prepareShared').textContent='Připravit příjem hovoru';$('prepareShared').disabled=false;
     onIntro(false);$('testSound').disabled=false;$('stopTest').hidden=true;
     if(message){status(message);if(wasTest)$('testStatus').textContent=message;}
+    if(wasOpen&&!document.hidden)$(wasTest?'testSound':'prepareShared').focus();
   }
   function startCall(delay){
     const ctx=audio(),ticket=generation;
@@ -37,12 +41,19 @@ export function initShared({audio,load,output,onIntro,onFinished}) {
     source.start(ctx.currentTime+delay);
     $('prepareShared').textContent='Zrušit hovor';
     $('callPanel').hidden=false;$('callLabel').textContent=testing?'Zkušební hovor':'Za chvíli zavolá anděl';
+    $('callPanel').setAttribute('data-state','scheduled');
+    $('callKind').textContent=testing?'ZKUŠEBNÍ HOVOR':'PŘÍCHOZÍ HOVOR';
+    $('callVolumeControl').hidden=!testing;
+    $('callHint').textContent='Přijměte hovor a poslechněte si andělovo sdělení.';
+    $('declineLabel').textContent='Odmítnout';$('declineCall').setAttribute('aria-label','Odmítnout hovor');
     $('answerCall').hidden=false;$('answerCall').disabled=true;
+    document.body.classList.add('call-open');$('callPanel').showModal();
     status(testing?'Spouštím zkušební vyzvánění pouze na tomto telefonu.':'Povel přijat. Za chvíli začne telefon vyzvánět.');
     ringTimer=setTimeout(()=>{
       if(ticket!==generation||state!=='scheduled')return;
       if(document.hidden||ctx.state!=='running'){cancel('Hovor byl přerušen. Připravte příjem hovoru znovu.');return;}
       state='ringing';$('callLabel').textContent=testing?'Zkouška: anděl volá…':'Anděl volá…';$('answerCall').disabled=false;
+      $('callPanel').setAttribute('data-state','ringing');
       status(testing?'Zkouška pouze na tomto telefonu. Nastavte hlasitost a klepněte na Přijmout hovor.':'Příchozí hovor od anděla. Klepněte na Přijmout hovor.');
       $('answerCall').focus();
     },delay*1000);
@@ -73,6 +84,8 @@ export function initShared({audio,load,output,onIntro,onFinished}) {
   $('answerCall').addEventListener('click',async()=>{
     if(state!=='ringing')return;
     const ticket=generation;state='answering';$('answerCall').disabled=true;
+    $('callPanel').setAttribute('data-state','answering');
+    $('callLabel').textContent='Připojuji…';
     stopSource(); // Stop the ring immediately on this phone's answer, even while resuming audio.
     try{
       await audio().resume();
@@ -86,6 +99,11 @@ export function initShared({audio,load,output,onIntro,onFinished}) {
         if(!wasTest)onFinished();
       };
       $('callLabel').textContent=testing?'Zkouška: andělovo sdělení':'Andělovo sdělení';$('answerCall').hidden=true;
+      $('callPanel').setAttribute('data-state','message');
+      $('callKind').textContent=testing?'ZKUŠEBNÍ HOVOR':'SPOJENO';
+      $('callHint').textContent='Poslouchejte andělovo úvodní slovo. Potom si úkoly spouštíte sami.';
+      $('declineLabel').textContent='Ukončit';$('declineCall').setAttribute('aria-label','Ukončit hovor');
+      $('declineCall').focus();
       $('prepareShared').textContent='Ukončit hovor';
       status('Hraje andělovo sdělení.');source.start();
     }catch(error){if(ticket===generation)cancel(error.message||'Sdělení se nepodařilo přehrát. Připravte telefon znovu.');}
@@ -140,6 +158,13 @@ export function initShared({audio,load,output,onIntro,onFinished}) {
     return prepare(true);
   });
   $('stopTest').addEventListener('click',()=>{if(testing)cancel('Zkouška zastavena. Pro skutečný hovor klepněte na Připravit příjem hovoru.');});
+  function decline(){
+    if(!['scheduled','ringing','answering','message'].includes(state))return;
+    const ended=state==='message'||state==='answering';
+    cancel(testing?'Zkouška zastavena. Pro skutečný hovor klepněte na Připravit příjem hovoru.':ended?'Hovor jste ukončili. Úkoly si můžete spustit ručně.':'Hovor jste odmítli. Pro další zavolání připravte příjem hovoru znovu.');
+  }
+  $('declineCall').addEventListener('click',decline);
+  $('callPanel').addEventListener('cancel',event=>{event.preventDefault();decline();});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&state!=='idle')cancel('Aplikace opustila popředí. Připravte příjem hovoru znovu.');});
   window.addEventListener('pagehide',()=>cancel());
   const timer=setInterval(()=>{

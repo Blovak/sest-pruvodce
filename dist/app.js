@@ -10,13 +10,17 @@ try{
 function showVolume(){
   $('volume').value=String(Math.round(volume*100));
   $('volumeValue').textContent=`${Math.round(volume*100)} %`;
+  $('callVolume').value=$('volume').value;
+  $('callVolumeValue').textContent=$('volumeValue').textContent;
 }
 showVolume();
-$('volume').addEventListener('input',()=>{
-  volume=Math.max(0,Math.min(1,Number($('volume').value)/100));showVolume();
+function changeVolume(value){
+  volume=Math.max(0,Math.min(1,Number(value)/100));showVolume();
   if(outputGain)outputGain.gain.setTargetAtTime(volume,ctx.currentTime,.02);
   try{localStorage.setItem('sest-volume',String(volume));}catch{}
-});
+}
+$('volume').addEventListener('input',()=>changeVolume($('volume').value));
+$('callVolume').addEventListener('input',()=>changeVolume($('callVolume').value));
 const completed=new Set();
 function audio(){
   if(!ctx){

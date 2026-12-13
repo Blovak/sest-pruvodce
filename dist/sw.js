@@ -1,4 +1,4 @@
-const CACHE='sest-v9-recorded-call';
+const CACHE='sest-v10-phone-screen';
 const FILES=['./','./index.html','./style.css','./app.js','./shared.js','./config.js','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png',
   './audio/zvoneni_1.mp3',
   './audio/Andel_uvod_hledani_Jeziska.mp3',

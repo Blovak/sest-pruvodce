@@ -10,8 +10,11 @@ async function setup({noIntro=false,wakeDenied=false,storage=new Map()}={}){
     querySelector(s){return s==='button'?this.children.find(e=>e.className==='track-play'):null;}
     append(el){this.children.push(el);}
     focus(){this.focused=true;}
+    showModal(){this.open=true;}
+    close(){this.open=false;}
   }
   const elements={},document={hidden:false,handlers:{},getElementById(id){return elements[id]??=new Element();},createElement(){return new Element();},addEventListener(n,f){(this.handlers[n]??=[]).push(f);}};
+  const bodyClasses=new Set();document.body={classList:{add:name=>bodyClasses.add(name),remove:name=>bodyClasses.delete(name),contains:name=>bodyClasses.has(name)}};
   document.getElementById('callPanel').hidden=true;document.getElementById('answerCall').hidden=true;
   let audio,command=null,fetchAudioFails=false,networkFails=false,revision='r1',heartbeats=[];
   class Audio {
@@ -96,3 +99,12 @@ const offline=await setup();offline.networkFails=true;await offline.click('testS
 const noLockTest=await setup({wakeDenied:true});await noLockTest.click('testSound');noLockTest.ring();assert.match(noLockTest.elements.testStatus.textContent,/Ochrana displeje není dostupná/);assert.equal(noLockTest.audio.sources.length,1,'test can ring even without wake lock');await noLockTest.click('stopTest');
 const stopTest=await setup();await stopTest.click('testSound');stopTest.ring();await stopTest.click('stopTest');assert.equal(stopTest.audio.sources[0].stopped,true);assert.equal(stopTest.elements.callPanel.hidden,true);assert.equal(stopTest.elements.testSound.disabled,false);
 console.log('PASS: místní test hovoru a sdělení, fallback bez nahrávky/offline, test bez Wake Lock, zastavení zkoušky, nulový vliv na ostatní telefony a úkoly, společná hlasitost všech zvuků a zapamatování nastavení.');
+
+const declined=await setup();await declined.click('testSound');declined.ring();
+assert.equal(declined.elements.callPanel.open,true);assert.equal(declined.elements.callPanel['data-state'],'ringing');assert(declined.document.body.classList.contains('call-open'));
+await declined.click('declineCall');assert.equal(declined.audio.sources[0].stopped,true);assert.equal(declined.audio.sources.length,1);assert.equal(declined.elements.callPanel.open,false);assert(!declined.document.body.classList.contains('call-open'));assert.equal(declined.elements.testSound.focused,true);
+const ended=await setup();await ended.click('testSound');ended.ring();await ended.click('answerCall');assert.equal(ended.elements.callPanel['data-state'],'message');assert.equal(ended.elements.declineCall['aria-label'],'Ukončit hovor');await ended.click('declineCall');assert.equal(ended.audio.sources[1].stopped,true);assert.equal(ended.elements.callPanel.open,false);assert(ended.buttons.every(b=>!b.disabled));
+const escaped=await setup();await escaped.click('testSound');escaped.ring();let prevented=false;escaped.elements.callPanel.handlers.cancel[0]({preventDefault(){prevented=true;}});assert(prevented);assert.equal(escaped.audio.sources[0].stopped,true);assert.equal(escaped.elements.callPanel.open,false);
+console.log('PASS: celoobrazovkový dialog, stav vyzvánění a sdělení, odmítnutí, ukončení, Escape, obnovení ovládání a návrat fokusu.');
+
+const modalVolume=await setup();await modalVolume.click('testSound');modalVolume.ring();assert.equal(modalVolume.elements.callVolumeControl.hidden,false);await modalVolume.input('callVolume',42);assert.equal(modalVolume.audio.gains[0].gain.value,.42);assert.equal(modalVolume.elements.volume.value,'42');await modalVolume.click('declineCall');
