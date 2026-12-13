@@ -1,7 +1,12 @@
-// Nahraďte soubory a změňte placeholder na false po doplnění mluvených nahrávek.
-export const tracks = [1,2,3,4,5].map((n) => ({
-  title: `${['První','Druhé','Třetí','Čtvrté','Páté'][n-1]} zastavení`,
-  seconds: n * 360,
-  url: `audio/zastaveni-${n}.wav`,
-  placeholder: true,
+export const tracks = [
+  ['Vánoční koleda', 'Andel_ukol_01_vanocni_koleda_alternativa.mp3'],
+  ['Básnička', 'Andel_ukol_02_basnicka_alternativa.mp3'],
+  ['Deset vánočních věcí', 'Andel_ukol_03_deset_vanocnich_veci_alternativa.mp3'],
+  ['Předvádění', 'Andel_ukol_04_predvadeni_alternativa.mp3'],
+  ['Živý betlém', 'Andel_ukol_05_zivy_betlem_alternativa.mp3'],
+].map(([title, filename], index) => ({
+  title,
+  seconds: (index + 1) * 360,
+  url: `audio/${filename}`,
+  placeholder: false,
 }));

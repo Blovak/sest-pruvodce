@@ -14,8 +14,8 @@ Každý zvuk lze tlačítkem Přehrát spustit ručně i bez spuštění celé r
 
 ## Nahrávky
 
-V `dist/config.js` jsou pevné cesty, názvy a časy. Současné WAV soubory jsou odlišné testovací signály. Nahraďte je finálními nahrávkami (případně změňte cesty na MP3) a nastavte `placeholder: false`. Text upozornění v index.html následně upravte. Při každém vydání zvyšte CACHE ve sw.js; aktualizujte také FILES při změně názvů souborů. Nahrávky před poslední musí mít nejvýše šest minut, aby se nepřekrývaly.
+V `dist/config.js` jsou pevné cesty, názvy a časy. Aplikace přehrává MP3 nahrávky Andělských úkolů z `dist/audio`: vánoční koleda (6. minuta), básnička (12.), deset vánočních věcí (18.), předvádění (24.) a živý betlém (30.). Nahrávky jsou součástí offline cache. Při každém vydání zvyšte CACHE ve sw.js; aktualizujte také FILES při změně názvů souborů. Nahrávky před poslední musí mít nejvýše šest minut, aby se nepřekrývaly.
 
 ## Spuštění a kontrola
 
-Servírujte `dist` přes HTTPS (localhost je vývojová výjimka). Pro rychlou funkční kontrolu zapněte Rychlá zkouška: časy 6, 12, 18, 24 a 30 sekund. Ověřte dokončení všech pěti zvuků, ukončení a opětovné spuštění, přepnutí na pozadí a uvolnění Wake Lock. Na skutečném iPhonu a Androidu ověřte také 30minutový běh, telefonní hovor, úsporný režim a provoz offline. Absolutní spolehlivost webu při zásahu operačního systému nelze garantovat.
+Servírujte `dist` přes HTTPS (localhost je vývojová výjimka). Rychlá zkouška používá časy 6, 12, 18, 24 a 30 sekund a je určena pouze pro testovací zvuky kratší než šest sekund. Současné mluvené úkoly trvají přibližně 27–31 sekund, proto je přehrávejte v běžném režimu nebo ručními tlačítky Přehrát. Ověřte dokončení všech pěti zvuků, ukončení a opětovné spuštění, přepnutí na pozadí a uvolnění Wake Lock. Na skutečném iPhonu a Androidu ověřte také 30minutový běh, telefonní hovor, úsporný režim a provoz offline. Absolutní spolehlivost webu při zásahu operačního systému nelze garantovat.
