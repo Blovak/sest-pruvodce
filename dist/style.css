@@ -17,3 +17,20 @@ dialog::backdrop{background:#10151dcc;backdrop-filter:blur(4px)}
 dialog h2{font-size:1.35rem;margin:0 0 15px}dialog p{line-height:1.6;color:#c3ced7;margin:0 0 25px}
 .dialog-actions{display:flex;flex-direction:column;gap:12px}.dialog-actions .primary{justify-content:center}
 @media(max-width:400px){.itinerary li{gap:10px;flex-wrap:wrap}.track-info{min-width:120px}.track-play{margin-left:auto}}
+/* Ruční úkoly a společný úvod. */
+.primary{justify-content:center;text-align:center}
+.player h2{font-size:1.75rem;margin:20px 0}
+#sharedStatus,#adminStatus{line-height:1.6;color:#a2e3cc;min-height:3em;font-size:1rem}
+#status,.muted,.settings p,footer{font-size:1rem}
+.track-info small,.track-play,.section-title span{font-size:.875rem}
+a{color:#a2e3cc}
+input[type=file]{display:block;width:100%;margin:16px 0;font:inherit}
+audio{display:block;width:100%;margin-top:20px}
+.settings p+p{margin-top:12px;line-height:1.6}
+.snowflake{animation:fall 12s linear infinite;left:8%;font-size:24px;opacity:.25}
+.snowflake:nth-child(2){left:25%;animation-delay:-4s}
+.snowflake:nth-child(3){left:42%;animation-delay:-8s}
+.snowflake:nth-child(4){left:59%;animation-delay:-2s}
+.snowflake:nth-child(5){left:76%;animation-delay:-6s}
+.snowflake:nth-child(6){left:93%;animation-delay:-10s}
+@keyframes fall{from{transform:translateY(-5vh) rotate(0)}to{transform:translateY(110vh) rotate(120deg)}}

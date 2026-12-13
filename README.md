@@ -1,21 +1,28 @@
 # Šest
 
-Statická PWA v češtině. Pět zvuků v 6., 12., 18., 24. a 30. minutě od stisku Spustit. Web Audio plánuje nahrávky dopředu; Wake Lock chrání displej. Ztráta viditelnosti, ochrany displeje nebo běžícího audio kontextu přeruší relaci. Nové spuštění začíná od nuly.
+Česká PWA s pěti Andělskými úkoly. Každý uživatel přehrává úkoly ručně tlačítkem Přehrát. Opětovné klepnutí zvuk zastaví, jiný úkol předchozí ukončí. Dokončené úkoly se označí; lze je opakovat v libovolném pořadí. Žádné časované spouštění, odpočty ani obnovení starého běhu se nepoužívají. Přepnutí do pozadí nebo přerušení audia zvuk zastaví.
 
-## Přerušení a pokračování
+## Společné úvodní slovo
 
-Tlačítko Ukončit běh nejdřív otevře potvrzovací dialog s výchozím fokusem na bezpečné volbě Vrátit se. Do potvrzení relace běží dál. Potvrzení ji pozastaví a uchová uplynulý čas, režim zkoušky a dokončené nahrávky. Pokračovat naváže bez započítání přestávky, včetně zbývající části případně rozhrané nahrávky. Začít od začátku vyžaduje samostatné potvrzení nahrazení uloženého postupu.
+Organizátor otevře `/admin` a přihlásí se účtem správce (server ověřuje platformou předaný e-mail `patrik.blovsky@gmail.com`). Nahraje zvuk do 20 MB, může si jej poslechnout a vidí počet aktuálně připojených a připravených telefonů. Vlastní úvodní nahrávka zatím není součástí projektu; nahrává se přes administraci.
 
-Stav se ukládá do localStorage stejného prohlížeče každou sekundu a při přerušení/pagehide. Po obnovení stránky se nabídne pokračování, spuštění zvuku stále vyžaduje klepnutí. Při násilném ukončení procesu se použije poslední průběžný záznam. Pokud úložiště není dostupné, pokračování funguje pouze v aktuálně otevřené stránce a při přerušení se zobrazí upozornění. Dokončení všech nahrávek uložený stav odstraní. Uložené stavy mají verzi a otisk konfigurace nahrávek.
+Účastník klepne na Připravit společné spuštění: tím povolí zvuk, načte aktuální úvod a požádá o ochranu displeje. Aplikaci musí ponechat v popředí. Během čekání může přehrávat úkoly. Správce tlačítkem Spustit úvodní slovo všem odešle povel pouze telefonům připraveným v okamžiku odeslání a připojeným během posledních 15 sekund. Úvod začíná s osmisekundovým předstihem pro doručení povelu; klient při plánování zohledňuje čas serveru a odhad přenosu. Nejde o garantovanou přesnou synchronizaci telefonů.
 
-Během relace padají na neutrálním šedém pozadí sněhové vločky. Jejich pohyb řídí čas audia ve stejné aktualizační smyčce jako odpočet. Při dokončení či přerušení zmizí. Systémové nastavení omezeného pohybu sněžení skryje; text „Aplikace běží“ zůstává.
+Úvod má přednost a rozhraný úkol zastaví. Po jeho dohrání se nic dalšího nespouští; úkoly si vybírají účastníci sami. Pro další společné spuštění je třeba telefon znovu připravit. Pozdní povel, jiná verze nahrávky, odchod do pozadí nebo ztráta ochrany displeje vyžadují novou přípravu. Dodatečně připojený telefon starý povel nepřehraje. Internet je pro společné ovládání nutný; prohlížeč bez předchozího klepnutí vzdálený zvuk nepovolí.
 
-Každý zvuk lze tlačítkem Přehrát spustit ručně i bez spuštění celé relace. Opětovné klepnutí jej zastaví; výběr jiného zvuku předchozí ukončí. Ruční přehrávání nemění naplánované časy ani počet dokončených zastavení. Při příchodu dalšího plánovaného zvuku se ruční přehrávání ukončí; během plánované nahrávky ruční tlačítko zobrazí informaci, že je potřeba počkat na dohrání. Přechod do pozadí ukončí i samostatné ruční přehrávání.
+## Hosting a data
 
-## Nahrávky
+Dosavadní statický Site je rozšířen o Cloudflare Worker. Zdroj serveru je `worker/index.js`, frontend a nahrávky úkolů jsou v `dist/`. `scripts/build.mjs` vytvoří samostatný Worker v `dist/server/index.js` s vloženými statickými soubory a přibalí manifest a migrace. Nepotřebuje npm závislosti. `.openai/hosting.json` zachovává identitu Site a deklaruje D1 `DB` a R2 `BUCKET`.
 
-V `dist/config.js` jsou pevné cesty, názvy a časy. Aplikace přehrává MP3 nahrávky Andělských úkolů z `dist/audio`: vánoční koleda (6. minuta), básnička (12.), deset vánočních věcí (18.), předvádění (24.) a živý betlém (30.). Nahrávky jsou součástí offline cache. Při každém vydání zvyšte CACHE ve sw.js; aktualizujte také FILES při změně názvů souborů. Nahrávky před poslední musí mít nejvýše šest minut, aby se nepřekrývaly.
+D1 obsahuje dočasné anonymní identifikátory otevřených aplikací a povely. R2 uchovává poslední úvodní nahrávku. Staré záznamy se při dalším spuštění promazávají po jednom dni. Migrace jsou v `drizzle/`; hosting je aplikuje při nasazení. Admin API ověřuje účet na serveru a u změn také stejný Origin. Přístup k aplikaci zůstává veřejný.
 
-## Spuštění a kontrola
+Service worker ukládá aplikaci a pět úkolů pro offline použití. API a administraci nikdy neobsluhuje z cache. Po vydání zvyšte `CACHE` v `dist/sw.js`. Před použitím nové verze na již otevřených telefonech obnovte stránku.
 
-Servírujte `dist` přes HTTPS (localhost je vývojová výjimka). Rychlá zkouška používá časy 6, 12, 18, 24 a 30 sekund a je určena pouze pro testovací zvuky kratší než šest sekund. Současné mluvené úkoly trvají přibližně 27–31 sekund, proto je přehrávejte v běžném režimu nebo ručními tlačítky Přehrát. Ověřte dokončení všech pěti zvuků, ukončení a opětovné spuštění, přepnutí na pozadí a uvolnění Wake Lock. Na skutečném iPhonu a Androidu ověřte také 30minutový běh, telefonní hovor, úsporný režim a provoz offline. Absolutní spolehlivost webu při zásahu operačního systému nelze garantovat.
+## Ověření a vývoj
+
+- `npm run check` — kontrola syntaxe.
+- `npm test` — chování ručního přehrávače, vzdáleného úvodu a API včetně skutečných SQLite dotazů (Python 3).
+- `npm run build` — sestavení Workeru a migrací.
+- `npm run dev` — pouze místní náhled na `127.0.0.1:8080` s testovací identitou správce a dočasnými daty; tuto identitu produkční Worker nepoužívá.
+
+Na skutečném iPhonu a Androidu ověřte hlasitost, přípravu zvuku, společné spuštění na několika telefonech, přepnutí aplikace, hovor a offline úkoly. Web nedokáže vzdáleně spustit zvuk na zamknutém telefonu ani obejít zákaz automatického přehrávání prohlížeče.

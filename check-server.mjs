@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import {webcrypto} from 'node:crypto';
+import worker from './worker/index.js';
+import {localEnv} from './scripts/local-env.mjs';
+if(!globalThis.crypto)globalThis.crypto=webcrypto;
+const {env,cleanup}=await localEnv();
+const origin='https://sest.test';
+const ids=['10000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000003'];
+const call=(path,{method='GET',owner=false,csrf=origin,body,headers={}}={})=>worker.fetch(new Request(origin+path,{method,headers:{...(owner?{'oai-authenticated-user-email':'patrik.blovsky@gmail.com'}:{}),Origin:csrf,...headers},body}),env);
+const heartbeat=(id,ready=true,revision='')=>call('/api/heartbeat',{method:'POST',body:JSON.stringify({id,ready,revision})}).then(r=>r.json());
+const realNow=Date.now;let time=realNow();Date.now=()=>time;
+try{
+  assert.equal((await call('/api/admin/status')).status,403);
+  assert.equal((await call('/admin')).status,302);
+  assert.equal((await call('/api/admin/start',{owner:true,method:'POST',csrf:'https://evil.test'})).status,403);
+  assert.equal((await call('/api/admin/start',{owner:true,method:'POST'})).status,409,'missing recording');
+  assert.equal((await call('/api/admin/intro',{owner:true,method:'PUT',body:'text',headers:{'Content-Type':'text/plain'}})).status,400);
+  assert.equal((await call('/api/admin/intro',{owner:true,method:'PUT',body:'mp3',headers:{'Content-Type':'audio/mpeg','X-Audio-Name':encodeURIComponent('Úvod.mp3')}})).status,200);
+  const {intro}=await (await call('/api/intro')).json();assert(intro.revision);
+  assert.equal((await call('/api/intro/audio?revision=old')).status,409);
+  assert.equal(await (await call('/api/intro/audio?revision='+intro.revision)).text(),'mp3');
+  assert.equal((await call('/api/admin/start',{owner:true,method:'POST'})).status,409,'no prepared phones');
+  await heartbeat(ids[0],true,intro.revision);await heartbeat(ids[1],true,intro.revision);await heartbeat(ids[2],false,intro.revision);
+  const start=await call('/api/admin/start',{owner:true,method:'POST'});assert.equal(start.status,200);const command=await start.json();assert.equal(command.count,2);assert.equal(command.startAt,time+8000);
+  assert.equal((await call('/api/admin/start',{owner:true,method:'POST'})).status,409,'duplicate broadcast rejected');
+  assert.equal((await heartbeat(ids[0],true,intro.revision)).command.id,command.id);
+  assert.equal((await heartbeat(ids[1],true,intro.revision)).command.id,command.id);
+  assert.equal((await heartbeat(ids[2],true,intro.revision)).command,null,'joining after snapshot does not replay');
+  time+=40000;assert.equal((await heartbeat(ids[0],false,intro.revision)).command,null,'expired command not delivered');
+  assert.equal((await call('/api/admin/start',{owner:true,method:'POST'})).status,409,'stale phones and unready excluded');
+  await heartbeat(ids[1],true,'old');assert.equal((await call('/api/admin/start',{owner:true,method:'POST'})).status,409,'old recording excluded');
+  const status=await (await call('/api/admin/status',{owner:true})).json();assert.equal(status.devices.length,2);
+  assert.equal((await call('/api/heartbeat',{method:'POST',body:JSON.stringify({id:'invalid',revision:''})})).status,400);
+  console.log('PASS: skutečné SQLite dotazy, ochrana admin API, CSRF, nahrání úvodu a verze, společný povel pro dva telefony, snapshot účastníků, duplicity, nepřipravené/staré/offline telefony a expirace.');
+}finally{Date.now=realNow;await cleanup();}
