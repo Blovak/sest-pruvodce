@@ -38,3 +38,11 @@ audio{display:block;width:100%;margin-top:20px}
 .call-symbol{display:grid;place-items:center;width:72px;height:72px;margin:0 auto;border-radius:50%;background:#a2e3cc;color:#102b27;font-size:2.5rem}
 .call-panel h3{margin:18px 0;font-size:1.35rem;font-weight:600}
 .answer-call{min-height:60px;font-size:1.1rem}
+.phone-test{margin:0 0 36px;padding:24px;border:1px solid #ffffff25;border-radius:20px;background:#ffffff04;gap:18px}
+.phone-test>div:first-child,.volume-control,.test-actions,#testStatus{width:100%}
+.phone-test p{line-height:1.6}
+.volume-control label{display:flex;justify-content:space-between;align-items:center;font-weight:600;gap:16px}
+.volume-control input{width:100%;min-height:44px;margin:6px 0;accent-color:#a2e3cc}
+.volume-control output{color:#a2e3cc;font-variant-numeric:tabular-nums;white-space:nowrap}
+.test-actions{display:flex;flex-wrap:wrap;gap:12px}
+.phone-test #testStatus{margin:0;color:#a2e3cc}

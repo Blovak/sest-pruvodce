@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 const files=Object.fromEntries(await Promise.all(['app','config','shared'].map(async name=>[name,await fs.readFile(`dist/${name}.js`,'utf8')])));
-async function setup({noIntro=false,wakeDenied=false}={}){
+async function setup({noIntro=false,wakeDenied=false,storage=new Map()}={}){
   class Element {
     textContent='';className='';hidden=false;disabled=false;children=[];handlers={};
     addEventListener(name,fn){(this.handlers[name]??=[]).push(fn);}
@@ -15,13 +15,14 @@ async function setup({noIntro=false,wakeDenied=false}={}){
   document.getElementById('callPanel').hidden=true;document.getElementById('answerCall').hidden=true;
   let audio,command=null,fetchAudioFails=false,networkFails=false,revision='r1',heartbeats=[];
   class Audio {
-    currentTime=100;sampleRate=44100;state='running';destination={};sources=[];handlers={};
+    gains=[];currentTime=100;sampleRate=44100;state='running';destination={};sources=[];handlers={};
     constructor(){audio=this;}
     addEventListener(n,f){this.handlers[n]=f;}
     async resume(){this.state='running';}
+    createGain(){const node={gain:{value:1,setTargetAtTime(value){this.value=value;}},connect(to){this.target=to;}};this.gains.push(node);return node;}
     async decodeAudioData(){return {duration:30};}
     createBuffer(channels,length,sampleRate){const samples=new Float32Array(length);return {duration:length/sampleRate,getChannelData:()=>samples};}
-    createBufferSource(){const s={connect(){},disconnect(){},stop(){this.stopped=true;},start(time){this.time=time;}};this.sources.push(s);return s;}
+    createBufferSource(){const s={connect(to){this.target=to;},disconnect(){},stop(){this.stopped=true;},start(time){this.time=time;}};this.sources.push(s);return s;}
   }
   const locks=[];
   const navigator={wakeLock:{async request(){
@@ -29,8 +30,10 @@ async function setup({noIntro=false,wakeDenied=false}={}){
     const lock={released:false,addEventListener(n,f){this.onrelease=f;},async release(){this.released=true;this.onrelease?.();}};locks.push(lock);return lock;
   }}};
   const window={handlers:{},addEventListener(n,f){(this.handlers[n]??=[]).push(f);}},intervals=[],timeouts=new Map();let tid=0;
-  let uid=0;
-  const context=vm.createContext({document,navigator,AudioContext:Audio,AbortSignal,crypto:{randomUUID:()=>`00000000-0000-4000-8000-${String(++uid).padStart(12,'0')}`},fetch:async(url,options)=>{
+  let uid=0;const apiCalls=[];
+  const localStorage={getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value)};
+  const context=vm.createContext({document,navigator,AudioContext:Audio,AbortSignal,localStorage,crypto:{randomUUID:()=>`00000000-0000-4000-8000-${String(++uid).padStart(12,'0')}`},fetch:async(url,options)=>{
+    apiCalls.push(url);
     if(networkFails&&url.startsWith('/api/'))throw Error('offline');
     const result=data=>({ok:true,json:async()=>data,arrayBuffer:async()=>new ArrayBuffer(1)});
     if(url==='/api/heartbeat'){heartbeats.push(JSON.parse(options.body));return result({now:Date.now(),command});}
@@ -41,7 +44,7 @@ async function setup({noIntro=false,wakeDenied=false}={}){
   const modules=Object.fromEntries(Object.entries(files).map(([name,code])=>[name,new vm.SourceTextModule(code,{context})]));
   await modules.app.link(spec=>modules[spec.replace('./','').replace('.js','')]);await modules.app.evaluate();
   const flush=()=>new Promise(resolve=>setImmediate(resolve));await flush();
-  return {elements,document,locks,window,intervals,heartbeats,flush,get audio(){return audio;},set command(value){command=value;},set revision(value){revision=value;},set networkFails(value){networkFails=value;},ring(){for(const [id,fn] of [...timeouts]){timeouts.delete(id);fn();}},set fetchAudioFails(value){fetchAudioFails=value;},click:async id=>{for(const fn of elements[id].handlers.click)await fn();},hide(){document.hidden=true;document.handlers.visibilitychange.forEach(fn=>fn());},buttons:elements.tracks.children.map(row=>row.querySelector('button'))};
+  return {elements,document,locks,window,intervals,heartbeats,flush,apiCalls,storage,input:async(id,value)=>{elements[id].value=String(value);for(const fn of elements[id].handlers.input)await fn();},get audio(){return audio;},set command(value){command=value;},set revision(value){revision=value;},set networkFails(value){networkFails=value;},ring(){for(const [id,fn] of [...timeouts]){timeouts.delete(id);fn();}},set fetchAudioFails(value){fetchAudioFails=value;},click:async id=>{for(const fn of elements[id].handlers.click)await fn();},hide(){document.hidden=true;document.handlers.visibilitychange.forEach(fn=>fn());},buttons:elements.tracks.children.map(row=>row.querySelector('button'))};
 }
 const manual=await setup();assert.equal(manual.audio,undefined,'no audio context before gesture');
 await manual.buttons[2].handlers.click[0]();assert.equal(manual.audio.sources.length,1);assert.equal(manual.audio.sources[0].time,undefined);assert.equal(manual.buttons[2].textContent,'Zastavit');
@@ -78,3 +81,18 @@ for(const phone of [a,b]){await phone.click('prepareShared');phone.command={id:'
 await a.click('answerCall');assert.equal(a.audio.sources.length,2);assert.equal(b.audio.sources.length,1,'answering phone A does not answer B');assert(!b.audio.sources[0].stopped);a.audio.sources.at(-1).onended();assert.equal(b.elements.answerCall.disabled,false);await b.click('answerCall');assert.equal(b.audio.sources.length,2);
 const denied=await setup({wakeDenied:true});await denied.click('prepareShared');assert.match(denied.elements.sharedStatus.textContent,/zamítnut/);assert(denied.buttons.every(b=>!b.disabled));
 console.log('PASS: ruční úkoly; nekonečné vyzvánění, přijetí až po začátku zvonění, zastavení zvonění při přijetí, jediná mluvená část při dvojkliku, nezávislé přijetí na dvou telefonech, výpadek sítě, zrušení, pozadí, žádné automatické úkoly, duplicity, pozdní povely a chyby přípravy.');
+
+const local=await setup();await local.click('testSound');local.ring();
+assert.equal(local.audio.sources.length,1);assert.equal(local.audio.sources[0].loop,true);assert.equal(local.elements.stopTest.hidden,false);
+assert.match(local.elements.testStatus.textContent,/Ochrana displeje je aktivní/);assert(!local.apiCalls.some(url=>url.includes('/api/admin/')),'local test never sends admin commands');
+await local.input('volume',35);assert.equal(local.audio.gains[0].gain.value,.35);assert.equal(local.audio.sources[0].target,local.audio.gains[0]);
+await local.click('answerCall');assert.equal(local.audio.sources.length,2);assert.equal(local.audio.sources[1].target,local.audio.gains[0]);local.audio.sources[1].onended();
+assert.equal(local.elements.counter.textContent,'0 / 5','test does not complete a task');assert.match(local.elements.testStatus.textContent,/Zkouška dokončena/);assert.equal(local.elements.stopTest.hidden,true);
+local.intervals[0]();await local.flush();assert.equal(local.heartbeats.at(-1).ready,false,'test does not arm a real call');
+await local.buttons[0].handlers.click[0]();assert.equal(local.audio.sources.at(-1).target,local.audio.gains[0]);
+const savedVolume=await setup({storage:local.storage});assert.equal(savedVolume.elements.volume.value,'35');await savedVolume.buttons[0].handlers.click[0]();assert.equal(savedVolume.audio.gains[0].gain.value,.35,'volume restored');
+const fallback=await setup({noIntro:true});await fallback.click('testSound');fallback.ring();assert.match(fallback.elements.testStatus.textContent,/ukázku prvního úkolu/);await fallback.click('answerCall');assert.match(fallback.elements.callLabel.textContent,/ukázka prvního úkolu/);await fallback.click('stopTest');assert.equal(fallback.audio.sources.at(-1).stopped,true);assert(fallback.buttons.every(b=>!b.disabled));
+const offline=await setup();offline.networkFails=true;await offline.click('testSound');offline.ring();await offline.click('answerCall');assert.equal(offline.audio.sources.length,2,'offline test uses locally available task');
+const noLockTest=await setup({wakeDenied:true});await noLockTest.click('testSound');noLockTest.ring();assert.match(noLockTest.elements.testStatus.textContent,/Ochrana displeje není dostupná/);assert.equal(noLockTest.audio.sources.length,1,'test can ring even without wake lock');await noLockTest.click('stopTest');
+const stopTest=await setup();await stopTest.click('testSound');stopTest.ring();await stopTest.click('stopTest');assert.equal(stopTest.audio.sources[0].stopped,true);assert.equal(stopTest.elements.callPanel.hidden,true);assert.equal(stopTest.elements.testSound.disabled,false);
+console.log('PASS: místní test hovoru a sdělení, fallback bez nahrávky/offline, test bez Wake Lock, zastavení zkoušky, nulový vliv na ostatní telefony a úkoly, společná hlasitost všech zvuků a zapamatování nastavení.');

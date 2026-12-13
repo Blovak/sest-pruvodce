@@ -2,6 +2,12 @@
 
 Česká PWA s pěti Andělskými úkoly. Každý uživatel přehrává úkoly ručně tlačítkem Přehrát. Opětovné klepnutí zvuk zastaví, jiný úkol předchozí ukončí. Dokončené úkoly se označí; lze je opakovat v libovolném pořadí. Žádné časované spouštění, odpočty ani obnovení starého běhu se nepoužívají. Přepnutí do pozadí nebo přerušení audia zvuk zastaví.
 
+## Zkouška telefonu a hlasitosti
+
+Na každém telefonu je tlačítko Vyzkoušet hovor na tomto telefonu. Spustí místní vyzvánění, které čeká na Přijmout hovor; potom jednou přehraje aktuální andělovo sdělení. Pokud sdělení není dostupné nebo chybí internet, použije s vysvětlením první úkol jako ukázku řeči. Test neodesílá povel ostatním telefonům, neoznačuje úkoly jako dokončené ani neaktivuje příjem skutečného hovoru. Lze jej kdykoli zastavit tlačítkem Zastavit zkoušku. Pro skutečný hovor je po testu nutné klepnout na Připravit příjem hovoru.
+
+Posuvník Hlasitost aplikace řídí vyzvánění, sdělení i úkoly společně přes Web Audio GainNode. Nastavení se uchovává v localStorage tohoto prohlížeče, pokud je dostupné. Během zkoušky je vhodné nastavit také systémovou hlasitost médií bočními tlačítky telefonu. Test oznámí, zda se podařila ochrana displeje; pokud není dostupná, místní zvuková zkouška přesto funguje. Aplikace sama neumí ověřit, zda uživatel zvuk skutečně slyší.
+
 ## Hovor od anděla
 
 Organizátor otevře `/admin` a přihlásí se účtem správce (server ověřuje platformou předaný e-mail `patrik.blovsky@gmail.com`). Nahraje mluvené andělovo sdělení do 20 MB, může si jej poslechnout a vidí počet aktuálně připojených a připravených telefonů. Vyzvánění se generuje přímo v aplikaci, není součástí nahrávaného souboru. Existující úvodní nahrávka se použije jako mluvená část hovoru.

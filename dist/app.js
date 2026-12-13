@@ -1,7 +1,22 @@
 import { tracks } from './config.js';
 import { initShared } from './shared.js';
 const $=id=>document.getElementById(id);
-let ctx, buffers, loading, source, current=-1, request=0, introPlaying=false, wake;
+let ctx, outputGain, buffers, loading, source, current=-1, request=0, introPlaying=false, wake;
+let volume=1;
+try{
+  const saved=localStorage.getItem('sest-volume');
+  if(saved!==null&&Number.isFinite(Number(saved)))volume=Math.max(0,Math.min(1,Number(saved)));
+}catch{}
+function showVolume(){
+  $('volume').value=String(Math.round(volume*100));
+  $('volumeValue').textContent=`${Math.round(volume*100)} %`;
+}
+showVolume();
+$('volume').addEventListener('input',()=>{
+  volume=Math.max(0,Math.min(1,Number($('volume').value)/100));showVolume();
+  if(outputGain)outputGain.gain.setTargetAtTime(volume,ctx.currentTime,.02);
+  try{localStorage.setItem('sest-volume',String(volume));}catch{}
+});
 const completed=new Set();
 function audio(){
   if(!ctx){
@@ -11,6 +26,10 @@ function audio(){
     });
   }
   return ctx;
+}
+function output(){
+  if(!outputGain){outputGain=audio().createGain();outputGain.gain.value=volume;outputGain.connect(ctx.destination);}
+  return outputGain;
 }
 async function load(){
   if(buffers)return buffers;
@@ -54,7 +73,7 @@ async function play(index){
     if(ticket!==request)return;
     if(document.hidden){stop();return;}
     if(ctx.state!=='running')throw Error('Zvuk není připravený. Klepněte na Přehrát znovu.');
-    const next=ctx.createBufferSource();source=next;next.buffer=data[index];next.connect(ctx.destination);
+    const next=ctx.createBufferSource();source=next;next.buffer=data[index];next.connect(output());
     next.onended=()=>{
       if(source!==next)return;
       completed.add(index);stop(`Dohráno: ${tracks[index].title}. Další úkol si spusťte, až budete chtít.`);
@@ -66,11 +85,10 @@ async function play(index){
   }catch(error){if(ticket===request)stop(error.message||'Zvuk se nepodařilo přehrát.');}
 }
 $('stopSound').addEventListener('click',()=>stop('Přehrávání zastaveno.'));
-$('testSound').addEventListener('click',()=>play(0));
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop('Aplikace opustila popředí. Úkol můžete spustit znovu.');});
 window.addEventListener('pagehide',()=>stop());
 render();
-initShared({audio,load,onIntro(active){
+initShared({audio,load,output,onIntro(active){
   const previous=introPlaying;
   if(active)stop();introPlaying=active;render();
   $('testSound').disabled=active;
