@@ -1,23 +1,17 @@
-// A remote command starts a local incoming call. Only this phone's answer button
-// can replace its looping ringtone with the already downloaded angel message.
-function ringtone(ctx){
-  const buffer=ctx.createBuffer(1,ctx.sampleRate*4,ctx.sampleRate);
-  const samples=buffer.getChannelData(0);
-  for(let i=0;i<samples.length;i++){
-    const t=i/ctx.sampleRate;
-    const pulse=t<.8?t:t>=1.1&&t<1.9?t-1.1:-1;
-    if(pulse<0)continue;
-    const envelope=Math.min(1,pulse/.015,(.8-pulse)/.025);
-    samples[i]=.15*envelope*(Math.sin(2*Math.PI*440*t)+Math.sin(2*Math.PI*480*t));
-  }
-  return buffer;
-}
+import { ringtoneUrl, introRecording } from './config.js';
+// Both call parts are downloaded before the phone becomes ready. Only this
+// phone's answer button replaces the looping MP3 with the angel message.
 export function initShared({audio,load,output,onIntro,onFinished}) {
   if(!globalThis.crypto?.randomUUID)return;
   const $=id=>document.getElementById(id);
   let id=crypto.randomUUID(),state='idle',revision='',buffer,tone,source,wake;
   let generation=0,polling=false,lastCommand='',ringTimer;
-  let testing=false,testSample=false;
+  let testing=false;
+  async function recording(url){
+    const response=await fetch(url);
+    if(!response.ok)throw Error('Nahrávku hovoru se nepodařilo načíst. Zkontrolujte připojení.');
+    return audio().decodeAudioData(await response.arrayBuffer());
+  }
   const status=message=>{$('sharedStatus').textContent=message;};
   async function api(path,options={}){
     const r=await fetch('/api/'+path,{cache:'no-store',signal:AbortSignal.timeout(7000),...options});
@@ -39,7 +33,6 @@ export function initShared({audio,load,output,onIntro,onFinished}) {
   function startCall(delay){
     const ctx=audio(),ticket=generation;
     state='scheduled';onIntro(true);
-    tone??=ringtone(ctx);
     source=ctx.createBufferSource();source.buffer=tone;source.loop=true;source.connect(output());
     source.start(ctx.currentTime+delay);
     $('prepareShared').textContent='Zrušit hovor';
@@ -92,22 +85,22 @@ export function initShared({audio,load,output,onIntro,onFinished}) {
         cancel(wasTest?'Zkouška dokončena. Pokud jste slyšeli vyzvánění i řeč, zvuk je připravený. Pro skutečný hovor klepněte na Připravit příjem hovoru.':'Andělovo sdělení dohrálo. Další úkoly si spouštíte sami.');
         if(!wasTest)onFinished();
       };
-      $('callLabel').textContent=testing?(testSample?'Zkouška: ukázka prvního úkolu':'Zkouška: andělovo sdělení'):'Andělovo sdělení';$('answerCall').hidden=true;
+      $('callLabel').textContent=testing?'Zkouška: andělovo sdělení':'Andělovo sdělení';$('answerCall').hidden=true;
       $('prepareShared').textContent='Ukončit hovor';
-      status(testing&&testSample?'Zkouška: hraje ukázka prvního úkolu.':'Hraje andělovo sdělení.');source.start();
+      status('Hraje andělovo sdělení.');source.start();
     }catch(error){if(ticket===generation)cancel(error.message||'Sdělení se nepodařilo přehrát. Připravte telefon znovu.');}
   });
   async function prepare(test=false){
     if(state!=='idle'){cancel('Příjem hovoru zrušen.');void poll();return;}
     if(document.hidden)return;
-    testing=test;testSample=false;$('testSound').disabled=true;$('stopTest').hidden=!test;
+    testing=test;$('testSound').disabled=true;$('stopTest').hidden=!test;
     state='preparing';const ticket=++generation;$('prepareShared').disabled=true;
     if(test){onIntro(true);$('testStatus').textContent='Připravuji místní zkoušku…';}
     status('Připravuji vyzvánění, andělovo sdělení a ochranu displeje…');
     try{
       // Resume directly from the gesture, before network requests.
       await audio().resume();
-      let intro,decoded,sample=false;
+      let intro,decoded;
       try{
         ({intro}=await (await api('intro')).json());
         if(!intro)throw Error('Správce zatím nenahrál andělovo sdělení.');
@@ -116,8 +109,9 @@ export function initShared({audio,load,output,onIntro,onFinished}) {
       }catch(error){
         if(!test)throw error;
         if(ticket!==generation)return;
-        decoded=(await load())[0];sample=true;
+        intro=introRecording;decoded=await recording(introRecording.url);
       }
+      const loadedTone=tone??await recording(ringtoneUrl);
       await load();
       if(ticket!==generation)return;
       let protection='Ochrana displeje je aktivní.';
@@ -131,10 +125,10 @@ export function initShared({audio,load,output,onIntro,onFinished}) {
       }catch(error){if(!test)throw error;protection='Ochrana displeje není dostupná. Pro skutečný hovor zkuste aktuální Safari nebo Chrome a vypněte úsporný režim.';}
       if(ticket!==generation)return;
       if(document.hidden||audio().state!=='running')throw Error('Nechte aplikaci v popředí a zkuste přípravu znovu.');
-      buffer=decoded;testSample=sample;if(intro)revision=intro.revision;state='ready';
+      buffer=decoded;tone=loadedTone;revision=intro.revision;state='ready';
       $('prepareShared').disabled=false;$('prepareShared').textContent='Zrušit příjem hovoru';
       if(test){
-        $('testStatus').textContent=protection+' '+(testSample?'Andělovo sdělení není dostupné; po přijetí uslyšíte ukázku prvního úkolu.':'Po přijetí uslyšíte nahrané andělovo sdělení.');
+        $('testStatus').textContent=protection+' Po přijetí uslyšíte andělovo úvodní slovo.';
         startCall(0);
       }else{$('testSound').disabled=false;await poll();}
     }catch(e){if(ticket===generation)cancel(e.message||'Příprava se nezdařila.');}

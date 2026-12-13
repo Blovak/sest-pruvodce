@@ -1,6 +1,14 @@
+import { introRecording } from '../dist/config.js';
 const OWNER_EMAIL = 'patrik.blovsky@gmail.com';
 const json = (data, status=200) => Response.json(data, {status, headers:{'Cache-Control':'no-store'}});
 const admin = request => request.headers.get('oai-authenticated-user-email')?.toLowerCase() === OWNER_EMAIL;
+async function selectedIntro(env){
+  const uploaded=await env.BUCKET.head('intro');
+  // A new bundled message takes effect immediately; subsequent admin uploads
+  // may override this version without removing the packaged default.
+  if(uploaded?.customMetadata?.baseRevision===introRecording.revision)return {revision:uploaded.etag,name:uploaded.customMetadata.name,size:uploaded.size,uploaded:true};
+  return introRecording;
+}
 export default {
   async fetch(request, env) {
     const url = new URL(request.url), path = url.pathname, now = Date.now();
@@ -9,9 +17,9 @@ export default {
         if(!admin(request))return json({error:'Přihlaste se účtem správce.'},403);
         if(request.method!=='GET' && request.headers.get('Origin')!==url.origin)return json({error:'Nepovolený původ požadavku.'},403);
         if(path==='/api/admin/status' && request.method==='GET') {
-          const intro=await env.BUCKET.head('intro');
+          const intro=await selectedIntro(env);
           const {results}=await env.DB.prepare('SELECT id, seen, revision, ready FROM devices WHERE seen > ?').bind(now-15000).all();
-          return json({intro:intro?{revision:intro.etag,name:intro.customMetadata?.name??'Úvodní slovo',size:intro.size}:null, devices:results, now});
+          return json({intro, devices:results, now});
         }
         if(path==='/api/admin/intro' && request.method==='PUT') {
           const size=Number(request.headers.get('Content-Length'));
@@ -21,19 +29,18 @@ export default {
           const bytes=await request.arrayBuffer();
           if(!bytes.byteLength||bytes.byteLength>20*1024*1024)return json({error:'Nahrávka musí mít velikost 1 B až 20 MB.'},400);
           const name=decodeURIComponent(request.headers.get('X-Audio-Name')??'Úvodní slovo').slice(0,200);
-          await env.BUCKET.put('intro',bytes,{httpMetadata:{contentType:type},customMetadata:{name}});
+          await env.BUCKET.put('intro',bytes,{httpMetadata:{contentType:type},customMetadata:{name,baseRevision:introRecording.revision}});
           return json({ok:true});
         }
         if(path==='/api/admin/start' && request.method==='POST') {
-          const intro=await env.BUCKET.head('intro');
-          if(!intro)return json({error:'Nejdřív nahrajte úvodní slovo.'},409);
+          const intro=await selectedIntro(env);
           const id=crypto.randomUUID(), startAt=now+8000;
           // One statement snapshots only currently prepared devices and prevents overlapping broadcasts.
           const result=await env.DB.prepare(`INSERT INTO commands (id,created,start_at,revision,targets)
             SELECT ?,?,?,?,json_group_array(id) FROM devices
             WHERE seen > ? AND ready=1 AND revision=?
             HAVING count(*)>0 AND NOT EXISTS (SELECT 1 FROM commands WHERE start_at>?)`)
-            .bind(id,now,startAt,intro.etag,now-15000,intro.etag,now-30000).run();
+            .bind(id,now,startAt,intro.revision,now-15000,intro.revision,now-30000).run();
           if(!result.meta.changes)return json({error:'Žádný telefon není připravený, nebo už probíhá spuštění.'},409);
           const command=await env.DB.prepare('SELECT targets FROM commands WHERE id=?').bind(id).first();
           await env.DB.batch([env.DB.prepare('DELETE FROM devices WHERE seen < ?').bind(now-86400000),env.DB.prepare('DELETE FROM commands WHERE created < ?').bind(now-86400000)]);
@@ -42,13 +49,15 @@ export default {
         return json({error:'Nenalezeno'},404);
       }
       if(path==='/api/intro' && request.method==='GET') {
-        const intro=await env.BUCKET.head('intro');
-        return json({intro:intro?{revision:intro.etag,name:intro.customMetadata?.name??'Úvodní slovo'}:null,now});
+        const intro=await selectedIntro(env);
+        return json({intro,now});
       }
       if(path==='/api/intro/audio' && request.method==='GET') {
+        const intro=await selectedIntro(env);
+        if(url.searchParams.get('revision')!==intro.revision)return json({error:'Nahrávka se změnila. Připravte telefon znovu.'},409);
+        if(!intro.uploaded)return Response.redirect(`${url.origin}/${intro.url}`,307);
         const object=await env.BUCKET.get('intro');
-        if(!object)return json({error:'Úvodní slovo zatím není nahrané.'},404);
-        if(url.searchParams.get('revision')!==object.etag)return json({error:'Nahrávka se změnila. Připravte telefon znovu.'},409);
+        if(!object||object.etag!==intro.revision)return json({error:'Nahrávka se změnila. Připravte telefon znovu.'},409);
         return new Response(object.body,{headers:{'Content-Type':object.httpMetadata?.contentType??'audio/mpeg','Cache-Control':'no-store'}});
       }
       if(path==='/api/heartbeat' && request.method==='POST') {

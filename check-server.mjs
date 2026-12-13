@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {webcrypto} from 'node:crypto';
 import worker from './worker/index.js';
+import {introRecording} from './dist/config.js';
 import {localEnv} from './scripts/local-env.mjs';
 if(!globalThis.crypto)globalThis.crypto=webcrypto;
 const {env,cleanup}=await localEnv();
@@ -13,7 +14,17 @@ try{
   assert.equal((await call('/api/admin/status')).status,403);
   assert.equal((await call('/admin')).status,302);
   assert.equal((await call('/api/admin/start',{owner:true,method:'POST',csrf:'https://evil.test'})).status,403);
-  assert.equal((await call('/api/admin/start',{owner:true,method:'POST'})).status,409,'missing recording');
+  const initial=await (await call('/api/intro')).json();assert.equal(initial.intro.revision,introRecording.revision);
+  assert.equal(initial.intro.name,'Andel_uvod_hledani_Jeziska.mp3');
+  const packaged=await call('/api/intro/audio?revision='+initial.intro.revision);assert.equal(packaged.status,307);assert.equal(packaged.headers.get('Location'),origin+'/audio/Andel_uvod_hledani_Jeziska.mp3');
+  // Old uploaded recordings do not override the newly supplied default.
+  await env.BUCKET.put('intro',Buffer.from('older recording'),{httpMetadata:{contentType:'audio/mpeg'},customMetadata:{name:'Starší sdělení'}});
+  assert.equal((await (await call('/api/intro')).json()).intro.revision,introRecording.revision);
+  await heartbeat(ids[0],true,introRecording.revision);
+  const initialStart=await call('/api/admin/start',{owner:true,method:'POST'});assert.equal(initialStart.status,200,'bundled intro works without any admin upload');
+  const initialCommand=await initialStart.json();assert.equal((await heartbeat(ids[0],true,introRecording.revision)).command.id,initialCommand.id);
+  time+=40000;
+  await heartbeat(ids[0],false,introRecording.revision);
   assert.equal((await call('/api/admin/intro',{owner:true,method:'PUT',body:'text',headers:{'Content-Type':'text/plain'}})).status,400);
   assert.equal((await call('/api/admin/intro',{owner:true,method:'PUT',body:'mp3',headers:{'Content-Type':'audio/mpeg','X-Audio-Name':encodeURIComponent('Úvod.mp3')}})).status,200);
   const {intro}=await (await call('/api/intro')).json();assert(intro.revision);

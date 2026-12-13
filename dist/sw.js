@@ -1,5 +1,7 @@
-const CACHE='sest-v8-phone-test-volume';
+const CACHE='sest-v9-recorded-call';
 const FILES=['./','./index.html','./style.css','./app.js','./shared.js','./config.js','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png',
+  './audio/zvoneni_1.mp3',
+  './audio/Andel_uvod_hledani_Jeziska.mp3',
   './audio/Andel_ukol_01_vanocni_koleda_alternativa.mp3',
   './audio/Andel_ukol_02_basnicka_alternativa.mp3',
   './audio/Andel_ukol_03_deset_vanocnich_veci_alternativa.mp3',

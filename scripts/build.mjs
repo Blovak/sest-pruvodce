@@ -1,5 +1,6 @@
 import {readFile,writeFile,mkdir,readdir,cp} from 'node:fs/promises';
 import {join,extname} from 'node:path';
+import {introRecording} from '../dist/config.js';
 const root=new URL('../',import.meta.url);
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.mp3':'audio/mpeg','.wav':'audio/wav','.webmanifest':'application/manifest+json'};
 const assets={};
@@ -12,7 +13,7 @@ async function collect(dir,prefix=''){
   }
 }
 await collect(new URL('dist',root).pathname);
-const source=await readFile(new URL('worker/index.js',root),'utf8');
+const source=(await readFile(new URL('worker/index.js',root),'utf8')).replace("import { introRecording } from '../dist/config.js';",`const introRecording=${JSON.stringify(introRecording)};`);
 const serve=`\nconst ASSETS=${JSON.stringify(assets)};\nfunction serveAsset(path,request){
 if(!['GET','HEAD'].includes(request.method))return new Response('Method not allowed',{status:405});
 const asset=ASSETS[path==='/'?'/index.html':path==='/admin'?'/admin.html':path];

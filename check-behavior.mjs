@@ -20,7 +20,7 @@ async function setup({noIntro=false,wakeDenied=false,storage=new Map()}={}){
     addEventListener(n,f){this.handlers[n]=f;}
     async resume(){this.state='running';}
     createGain(){const node={gain:{value:1,setTargetAtTime(value){this.value=value;}},connect(to){this.target=to;}};this.gains.push(node);return node;}
-    async decodeAudioData(){return {duration:30};}
+    async decodeAudioData(data){return {duration:data.url?.includes('zvoneni_1.mp3')?9.6:30,url:data.url};}
     createBuffer(channels,length,sampleRate){const samples=new Float32Array(length);return {duration:length/sampleRate,getChannelData:()=>samples};}
     createBufferSource(){const s={connect(to){this.target=to;},disconnect(){},stop(){this.stopped=true;},start(time){this.time=time;}};this.sources.push(s);return s;}
   }
@@ -35,7 +35,7 @@ async function setup({noIntro=false,wakeDenied=false,storage=new Map()}={}){
   const context=vm.createContext({document,navigator,AudioContext:Audio,AbortSignal,localStorage,crypto:{randomUUID:()=>`00000000-0000-4000-8000-${String(++uid).padStart(12,'0')}`},fetch:async(url,options)=>{
     apiCalls.push(url);
     if(networkFails&&url.startsWith('/api/'))throw Error('offline');
-    const result=data=>({ok:true,json:async()=>data,arrayBuffer:async()=>new ArrayBuffer(1)});
+    const result=data=>({ok:true,json:async()=>data,arrayBuffer:async()=>Object.assign(new ArrayBuffer(1),{url})});
     if(url==='/api/heartbeat'){heartbeats.push(JSON.parse(options.body));return result({now:Date.now(),command});}
     if(url==='/api/intro')return result({intro:noIntro?null:{revision}});
     if(url.startsWith('/api/'))return result({});
@@ -59,7 +59,7 @@ const shared=await setup();await shared.click('prepareShared');assert.equal(shar
 await shared.buttons[1].handlers.click[0]();const task=shared.audio.sources.at(-1);
 shared.command={id:'c1',revision:'r1',startAt:Date.now()+8000};shared.intervals[0]();await shared.flush();
 assert.equal(task.stopped,true,'incoming call takes priority over manual audio');assert(shared.buttons.every(b=>b.disabled));
-const ring=shared.audio.sources.at(-1);assert.equal(ring.loop,true);assert.equal(ring.buffer.duration,4);assert(ring.time>100&&ring.time<109);
+const ring=shared.audio.sources.at(-1);assert.equal(ring.loop,true);assert.equal(ring.buffer.url,'audio/zvoneni_1.mp3');assert(ring.time>100&&ring.time<109);
 shared.networkFails=true;shared.intervals[0]();await shared.flush();assert(!ring.stopped,'network outage while scheduled does not cancel call');shared.networkFails=false;
 assert.equal(shared.elements.answerCall.disabled,true);await shared.click('answerCall');assert.equal(shared.audio.sources.length,2,'cannot answer before ring starts');
 shared.ring();assert.equal(shared.elements.answerCall.disabled,false);assert.equal(shared.elements.answerCall.focused,true);
@@ -91,8 +91,8 @@ assert.equal(local.elements.counter.textContent,'0 / 5','test does not complete 
 local.intervals[0]();await local.flush();assert.equal(local.heartbeats.at(-1).ready,false,'test does not arm a real call');
 await local.buttons[0].handlers.click[0]();assert.equal(local.audio.sources.at(-1).target,local.audio.gains[0]);
 const savedVolume=await setup({storage:local.storage});assert.equal(savedVolume.elements.volume.value,'35');await savedVolume.buttons[0].handlers.click[0]();assert.equal(savedVolume.audio.gains[0].gain.value,.35,'volume restored');
-const fallback=await setup({noIntro:true});await fallback.click('testSound');fallback.ring();assert.match(fallback.elements.testStatus.textContent,/ukázku prvního úkolu/);await fallback.click('answerCall');assert.match(fallback.elements.callLabel.textContent,/ukázka prvního úkolu/);await fallback.click('stopTest');assert.equal(fallback.audio.sources.at(-1).stopped,true);assert(fallback.buttons.every(b=>!b.disabled));
-const offline=await setup();offline.networkFails=true;await offline.click('testSound');offline.ring();await offline.click('answerCall');assert.equal(offline.audio.sources.length,2,'offline test uses locally available task');
+const fallback=await setup({noIntro:true});await fallback.click('testSound');fallback.ring();assert.match(fallback.elements.testStatus.textContent,/andělovo úvodní slovo/);await fallback.click('answerCall');assert.equal(fallback.audio.sources.at(-1).buffer.url,'audio/Andel_uvod_hledani_Jeziska.mp3');await fallback.click('stopTest');assert.equal(fallback.audio.sources.at(-1).stopped,true);assert(fallback.buttons.every(b=>!b.disabled));
+const offline=await setup();offline.networkFails=true;await offline.click('testSound');offline.ring();await offline.click('answerCall');assert.equal(offline.audio.sources.length,2,'offline test uses packaged angel message');
 const noLockTest=await setup({wakeDenied:true});await noLockTest.click('testSound');noLockTest.ring();assert.match(noLockTest.elements.testStatus.textContent,/Ochrana displeje není dostupná/);assert.equal(noLockTest.audio.sources.length,1,'test can ring even without wake lock');await noLockTest.click('stopTest');
 const stopTest=await setup();await stopTest.click('testSound');stopTest.ring();await stopTest.click('stopTest');assert.equal(stopTest.audio.sources[0].stopped,true);assert.equal(stopTest.elements.callPanel.hidden,true);assert.equal(stopTest.elements.testSound.disabled,false);
 console.log('PASS: místní test hovoru a sdělení, fallback bez nahrávky/offline, test bez Wake Lock, zastavení zkoušky, nulový vliv na ostatní telefony a úkoly, společná hlasitost všech zvuků a zapamatování nastavení.');
