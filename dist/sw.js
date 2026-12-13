@@ -1,4 +1,4 @@
-const CACHE='sest-v6-manual-shared-intro';
+const CACHE='sest-v7-angel-call';
 const FILES=['./','./index.html','./style.css','./app.js','./shared.js','./config.js','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png',
   './audio/Andel_ukol_01_vanocni_koleda_alternativa.mp3',
   './audio/Andel_ukol_02_basnicka_alternativa.mp3',

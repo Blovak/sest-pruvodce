@@ -34,3 +34,7 @@ audio{display:block;width:100%;margin-top:20px}
 .snowflake:nth-child(5){left:76%;animation-delay:-6s}
 .snowflake:nth-child(6){left:93%;animation-delay:-10s}
 @keyframes fall{from{transform:translateY(-5vh) rotate(0)}to{transform:translateY(110vh) rotate(120deg)}}
+.call-panel{margin:24px 0;padding:24px 18px;border:1px solid #a2e3cc60;border-radius:20px;background:#a2e3cc0a;text-align:center}
+.call-symbol{display:grid;place-items:center;width:72px;height:72px;margin:0 auto;border-radius:50%;background:#a2e3cc;color:#102b27;font-size:2.5rem}
+.call-panel h3{margin:18px 0;font-size:1.35rem;font-weight:600}
+.answer-call{min-height:60px;font-size:1.1rem}

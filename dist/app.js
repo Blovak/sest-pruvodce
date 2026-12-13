@@ -71,15 +71,17 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)stop('Aplik
 window.addEventListener('pagehide',()=>stop());
 render();
 initShared({audio,load,onIntro(active){
+  const previous=introPlaying;
   if(active)stop();introPlaying=active;render();
   $('testSound').disabled=active;
-  if(active)$('status').textContent='Za chvíli zazní společné úvodní slovo. Potom si úkoly spouštíte sami.';
+  if(active)$('status').textContent='Příchozí hovor od anděla. Po jeho přijetí uslyšíte sdělení, potom si úkoly spouštíte sami.';
+  else if(previous)$('status').textContent='Hovor skončil. Úkoly si můžete spustit ručně.';
 },onFinished(){
-  $('status').textContent='Úvodní slovo dohrálo. Vyberte si úkol a klepněte na Přehrát.';
+  $('status').textContent='Andělovo sdělení dohrálo. Vyberte si úkol a klepněte na Přehrát.';
 }});
 if('serviceWorker' in navigator){
   navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{
-    const check=()=>{if(navigator.serviceWorker.controller)$('offline').textContent='Úkoly jsou připravené i offline. Společný úvod potřebuje internet.';};
+    const check=()=>{if(navigator.serviceWorker.controller)$('offline').textContent='Úkoly jsou připravené i offline. Zavolání od správce potřebuje internet.';};
     check();navigator.serviceWorker.addEventListener('controllerchange',check);
   }).catch(()=>{$('offline').textContent='Offline uložení není dostupné. Nechte zapnuté připojení.';});
 }

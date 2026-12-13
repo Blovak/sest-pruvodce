@@ -7,8 +7,8 @@ async function api(path,options){
 function render(){
   const ready=state.devices.filter(d=>d.ready&&d.revision===state.intro?.revision).length;
   $('readyCount').textContent=ready;
-  $('connections').textContent=`Právě připojeno: ${state.devices.length}. Připraveno s aktuálním úvodem: ${ready}.`;
-  $('recording').textContent=state.intro?state.intro.name:'Úvodní slovo zatím není nahrané.';
+  $('connections').textContent=`Právě připojeno: ${state.devices.length}. Připraveno s aktuálním sdělením: ${ready}.`;
+  $('recording').textContent=state.intro?state.intro.name:'Andělovo sdělení zatím není nahrané.';
   const src=state.intro?'/api/intro/audio?revision='+encodeURIComponent(state.intro.revision):'';
   if($('preview').getAttribute('src')!==src){$('preview').setAttribute('src',src);$('preview').hidden=!src;}
   $('broadcast').disabled=busy||!state.intro||!ready||Date.now()<blockedUntil;
@@ -22,12 +22,12 @@ $('upload').addEventListener('click',async()=>{
   busy=true;if(state)render();$('adminStatus').textContent='Nahrávám…';
   try{
     await api('intro',{method:'PUT',headers:{'Content-Type':file.type||'audio/mpeg','X-Audio-Name':encodeURIComponent(file.name)},body:file});
-    $('adminStatus').textContent='Nahrávka je uložená. Telefony nyní mohou připravit společné spuštění.';
+    $('adminStatus').textContent='Nahrávka je uložená. Telefony nyní mohou připravit příjem hovoru.';
   }catch(e){$('adminStatus').textContent=e.message;}finally{busy=false;await refresh();}
 });
 $('broadcast').addEventListener('click',async()=>{
   busy=true;render();
-  try{const result=await api('start',{method:'POST'});blockedUntil=Date.now()+40000;$('adminStatus').textContent=`Povel odeslán pro ${result.count} telefonů. Úvod začne za 8 sekund.`;}
+  try{const result=await api('start',{method:'POST'});blockedUntil=Date.now()+40000;$('adminStatus').textContent=`Povel odeslán pro ${result.count} telefonů. Vyzvánění začne za 8 sekund. Každý účastník přijme hovor sám.`;}
   catch(e){$('adminStatus').textContent=e.message;}finally{busy=false;await refresh();}
 });
 await refresh();setInterval(refresh,3000);
