@@ -228,6 +228,6 @@ try{
 updateResume();
 if('serviceWorker'in navigator){navigator.serviceWorker.register('./sw.js').then(async()=>{
   const reg=await navigator.serviceWorker.ready;
-  const check=()=>{if(navigator.serviceWorker.controller)$('offline').textContent='Aplikace a zkušební zvuky jsou připravené i offline.';};
+  const check=()=>{if(navigator.serviceWorker.controller)$('offline').textContent='Aplikace a hlasové úkoly jsou připravené i offline.';};
   check();navigator.serviceWorker.addEventListener('controllerchange',check);
 }).catch(()=>{$('offline').textContent='Offline uložení není dostupné. Nechte připojení k internetu zapnuté.';});}
