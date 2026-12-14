@@ -50,10 +50,17 @@ async function setup({noIntro=false,wakeDenied=false,storage=new Map()}={}){
   return {elements,document,locks,window,intervals,heartbeats,flush,apiCalls,storage,input:async(id,value)=>{elements[id].value=String(value);for(const fn of elements[id].handlers.input)await fn();},get audio(){return audio;},set command(value){command=value;},set revision(value){revision=value;},set networkFails(value){networkFails=value;},ring(){for(const [id,fn] of [...timeouts]){timeouts.delete(id);fn();}},set fetchAudioFails(value){fetchAudioFails=value;},click:async id=>{for(const fn of elements[id].handlers.click)await fn();},hide(){document.hidden=true;document.handlers.visibilitychange.forEach(fn=>fn());},buttons:elements.tracks.children.map(row=>row.querySelector('button'))};
 }
 const manual=await setup();assert.equal(manual.audio,undefined,'no audio context before gesture');
+const finale=await setup();assert.equal(finale.buttons.length,6);
+await finale.buttons[0].handlers.click[0]();const prior=finale.audio.sources.at(-1);
+await finale.buttons[5].handlers.click[0]();assert.equal(prior.stopped,true,'final recording stops the previous task');
+assert.equal(finale.audio.sources.at(-1).buffer.url,'audio/Andel_zaver_podekovani_a_cesta_za_Jeziskem.mp3');
+await finale.buttons[5].handlers.click[0]();assert.equal(finale.audio.sources.at(-1).stopped,true,'final recording can be stopped');
+await finale.buttons[5].handlers.click[0]();finale.audio.sources.at(-1).onended();
+assert.equal(finale.elements.counter.textContent,'1 / 6');assert.equal(finale.audio.sources.length,3,'final recording ends without automatic playback');
 await manual.buttons[2].handlers.click[0]();assert.equal(manual.audio.sources.length,1);assert.equal(manual.audio.sources[0].time,undefined);assert.equal(manual.buttons[2].textContent,'Zastavit');
 await manual.buttons[4].handlers.click[0]();assert.equal(manual.audio.sources[0].stopped,true);assert.equal(manual.audio.sources.length,2);
-manual.audio.sources[1].onended();assert.equal(manual.elements.counter.textContent,'1 / 5');assert.equal(manual.audio.sources.length,2,'no automatic next task');
-await manual.buttons[4].handlers.click[0]();manual.audio.sources[2].onended();assert.equal(manual.elements.counter.textContent,'1 / 5','repeat does not increment twice');
+manual.audio.sources[1].onended();assert.equal(manual.elements.counter.textContent,'1 / 6');assert.equal(manual.audio.sources.length,2,'no automatic next task');
+await manual.buttons[4].handlers.click[0]();manual.audio.sources[2].onended();assert.equal(manual.elements.counter.textContent,'1 / 6','repeat does not increment twice');
 await manual.buttons[0].handlers.click[0]();await manual.click('stopSound');assert.equal(manual.audio.sources.at(-1).stopped,true);
 await manual.buttons[1].handlers.click[0]();manual.hide();assert.equal(manual.audio.sources.at(-1).stopped,true);
 const failed=await setup();failed.fetchAudioFails=true;await failed.buttons[0].handlers.click[0]();assert.match(failed.elements.status.textContent,/nepodařilo/);failed.fetchAudioFails=false;await failed.buttons[0].handlers.click[0]();assert.equal(failed.audio.sources.length,1,'failed downloads can be retried');
@@ -90,7 +97,7 @@ assert.equal(local.audio.sources.length,1);assert.equal(local.audio.sources[0].l
 assert.match(local.elements.testStatus.textContent,/Ochrana displeje je aktivní/);assert(!local.apiCalls.some(url=>url.includes('/api/admin/')),'local test never sends admin commands');
 await local.input('volume',35);assert.equal(local.audio.gains[0].gain.value,.35);assert.equal(local.audio.sources[0].target,local.audio.gains[0]);
 await local.click('answerCall');assert.equal(local.audio.sources.length,2);assert.equal(local.audio.sources[1].target,local.audio.gains[0]);local.audio.sources[1].onended();
-assert.equal(local.elements.counter.textContent,'0 / 5','test does not complete a task');assert.match(local.elements.testStatus.textContent,/Zkouška dokončena/);assert.equal(local.elements.stopTest.hidden,true);
+assert.equal(local.elements.counter.textContent,'0 / 6','test does not complete a task');assert.match(local.elements.testStatus.textContent,/Zkouška dokončena/);assert.equal(local.elements.stopTest.hidden,true);
 local.intervals[0]();await local.flush();assert.equal(local.heartbeats.at(-1).ready,false,'test does not arm a real call');
 await local.buttons[0].handlers.click[0]();assert.equal(local.audio.sources.at(-1).target,local.audio.gains[0]);
 const savedVolume=await setup({storage:local.storage});assert.equal(savedVolume.elements.volume.value,'35');await savedVolume.buttons[0].handlers.click[0]();assert.equal(savedVolume.audio.gains[0].gain.value,.35,'volume restored');

@@ -1,6 +1,6 @@
 # Šest
 
-Česká PWA s pěti Andělskými úkoly. Každý uživatel přehrává úkoly ručně tlačítkem Přehrát. Opětovné klepnutí zvuk zastaví, jiný úkol předchozí ukončí. Dokončené úkoly se označí; lze je opakovat v libovolném pořadí. Žádné časované spouštění, odpočty ani obnovení starého běhu se nepoužívají. Přepnutí do pozadí nebo přerušení audia zvuk zastaví.
+Česká PWA s pěti Andělskými úkoly a šestou závěrečnou nahrávkou „Poděkování a cesta za Ježíškem“ (`Andel_zaver_podekovani_a_cesta_za_Jeziskem.mp3`). Závěr si každý účastník vybírá a přehrává ručně stejně jako úkoly. Každý uživatel přehrává úkoly ručně tlačítkem Přehrát. Opětovné klepnutí zvuk zastaví, jiný úkol předchozí ukončí. Dokončené úkoly se označí; lze je opakovat v libovolném pořadí. Žádné časované spouštění, odpočty ani obnovení starého běhu se nepoužívají. Přepnutí do pozadí nebo přerušení audia zvuk zastaví.
 
 ## Zkouška telefonu a hlasitosti
 
@@ -27,7 +27,7 @@ Dosavadní statický Site je rozšířen o Cloudflare Worker. Zdroj serveru je `
 
 D1 obsahuje dočasné anonymní identifikátory otevřených aplikací a povely. R2 uchovává poslední úvodní nahrávku. Staré záznamy se při dalším spuštění promazávají po jednom dni. Migrace jsou v `drizzle/`; hosting je aplikuje při nasazení. Admin API ověřuje účet na serveru a u změn také stejný Origin. Přístup k aplikaci zůstává veřejný.
 
-Service worker ukládá aplikaci, zvonění, úvodní slovo a pět úkolů pro offline použití. API a administraci nikdy neobsluhuje z cache. Po vydání zvyšte `CACHE` v `dist/sw.js`. Před použitím nové verze na již otevřených telefonech obnovte stránku.
+Service worker ukládá aplikaci, zvonění, úvodní slovo, pět úkolů a závěrečné poděkování pro offline použití. API a administraci nikdy neobsluhuje z cache. Po vydání zvyšte `CACHE` v `dist/sw.js`. Před použitím nové verze na již otevřených telefonech obnovte stránku.
 
 ## Ověření a vývoj
 
